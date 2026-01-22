@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking Summary - FlyTAU{% endblock %}
+
+{% block body_class %}inner-page{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 100px;">
+
+    <div class="hero">
+        <h2 class="hero-title">Review Your Booking</h2>
+    </div>
+
+    {# הצגת נתיב הטיסה המלא כולל קודי נמל תעופה #}
+    {% for flight in flights %}
+    <div class="flight-summary" style="margin-bottom: 20px;">
+        <div class="flight-summary-left">
+            <div class="flight-number">Flight No. {{ flight.id_flight }}</div>
+            <div class="flight-route">
+                <strong>Route:</strong> {{ flight.origin_city }} ({{flight.origin_airport}}) ➝ {{ flight.destination_city }} ({{flight.destination_airport}})
+            </div>
+        </div>
+        <div class="flight-summary-right">
+            <div class="flight-time">
+                <span class="label">Departure:</span>
+                <span class="value">{{ flight.departure_display }}</span>
+            </div>
+            <div class="flight-time">
+                <span class="label">Arrival:</span>
+                <span class="value">{{ flight.arrival_display }}</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="booking-summary-container">
+        <h3 class="section-title">Order Summary</h3>
+
+        {# טבלת סיכום ההזמנה - הריווח נשלט על ידי ה-CSS של summary-table #}
+        <table class="summary-table">
+            <thead>
+                <tr>
+                    <th style="text-align: left;">Passenger</th>
+                    <th>Passport</th>
+                    <th>Tickets & Seats</th>
+                    <th class="text-right">Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in summary['passengers'] %}
+                <tr>
+                    <td class="seat-main-info" style="font-weight: bold;">
+                        {{ p.first_name }} {{ p.last_name }}
+                    </td>
+                    <td class="seat-main-info">{{ p.passport }}</td>
+
+                    <td class="seat-main-info">
+                        {% for t in p.tickets %}
+                            <div>
+                                <span class="badge badge-info" style="background: #e2e8f0; color: #2d3748; padding: 2px 6px; border-radius: 4px; font-size: 0.85em;">
+                                    {{ t.class_type }}
+                                </span>
+                                Seat <strong>{{ t.row }}{{ t.letter }}</strong>
+                                {% if loop.index < p.tickets|length %} <br> {% endif %}
+                            </div>
+                        {% endfor %}
+                    </td>
+
+                    <td class="text-right price-col">
+                        {% set passenger_total = p.tickets | sum(attribute='price') %}
+                        ${{ passenger_total }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="3">Total Booking Price</td>
+                    <td class="text-right">${{ summary['total_price'] }}</td>
+                </tr>
+            </tfoot>
+        </table>
+
+       <div class="policy-text-alert">
+            <strong style="display: block; margin-bottom: 5px;">Cancellation Policy:</strong>
+            Cancellations permitted <strong>up to 36 hours</strong> prior to departure, subject to a 5% fee.
+       </div>
+
+        <div style="margin-top: 30px; text-align: right;">
+            <form action="{{ url_for('booking_payment') }}" method="POST">
+
+                <div style="margin-bottom: 25px; color: #4a5568; font-style: italic;">
+                    By clicking 'Pay Now', you confirm your booking details and authorize the payment transaction.
+                </div>
+
+                <button type="submit" class="btn btn-pay-now" style="background-color: #27ae60; padding: 15px 40px; font-size: 1.2rem;">
+                   <i class="fas fa-credit-card"></i> Pay Now
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

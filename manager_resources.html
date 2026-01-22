@@ -1,0 +1,285 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Resources Management - FlyTau{% endblock %}
+
+{% block admin_content %}
+
+<style>
+    /* Tabs Styling */
+    .tabs-container {
+        border-bottom: 2px solid #e2e8f0;
+        margin-bottom: 20px;
+        display: flex;
+        gap: 20px;
+    }
+
+    .tab-btn {
+        padding: 10px 20px;
+        font-family: 'Oswald', sans-serif;
+        font-size: 1.1rem;
+        cursor: pointer;
+        color: #718096;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s;
+        display: flex; align-items: center; gap: 10px;
+    }
+
+    .tab-btn:hover { color: #2b6cb0; }
+
+    .tab-btn.active {
+        color: #1a2a6c;
+        border-bottom: 3px solid #1a2a6c;
+        font-weight: bold;
+    }
+
+    .tab-content { display: none; animation: fadeIn 0.4s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+
+<div class="admin-container">
+    <div class="admin-header" style="margin-bottom: 20px;">
+        <h1 style="font-family: 'Oswald'; margin: 0;">Resources & Crew Management</h1>
+    </div>
+
+    {% if item_to_edit or add_type %}
+    <div class="wizard-card" style="margin-bottom: 40px; border: 2px solid #2b6cb0; padding: 25px; border-left: 5px solid #2b6cb0;">
+        <h3 style="font-family: 'Oswald'; color: #2b6cb0; margin-top: 0;">
+            <i class="fas {{ 'fa-edit' if item_to_edit else 'fa-plus-circle' }}"></i>
+            {{ 'Edit' if item_to_edit else 'Add New' }} {{ (edit_type or add_type) | capitalize }}
+        </h3>
+
+        <form action="{{ url_for('save_resource') }}" method="POST">
+            <input type="hidden" name="resource_type" value="{{ edit_type or add_type }}">
+            <input type="hidden" name="mode" value="{{ 'edit' if item_to_edit else 'add' }}">
+
+            <div class="form-grid">
+                {% if edit_type == 'aircraft' or add_type == 'aircraft' %}
+                    <div>
+                      <label>Aircraft ID</label>
+                      <input type="text" name="id_plane" value="{{ item_to_edit.id_plane if item_to_edit else '' }}"
+                             {{ 'readonly' if item_to_edit }} required pattern="[a-zA-Z0-9\-]+" title="English/Numbers only">
+                    </div>
+                    <div>
+                        <label>Manufacturer</label>
+                        <select name="manufacturer" required>
+                            <option value="" disabled {{ 'selected' if not item_to_edit }}>Choose...</option>
+                            <option value="Boeing" {{ 'selected' if item_to_edit and item_to_edit.manufacturer == 'Boeing' }}>Boeing</option>
+                            <option value="Airbus" {{ 'selected' if item_to_edit and item_to_edit.manufacturer == 'Airbus' }}>Airbus</option>
+                            <option value="Dassault" {{ 'selected' if item_to_edit and item_to_edit.manufacturer == 'Dassault' }}>Dassault</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Size</label>
+                        <select name="size" required id="size-select">
+                            <option value="" disabled {{ 'selected' if not item_to_edit }}>Choose...</option>
+                            <option value="Small" {{ 'selected' if item_to_edit and item_to_edit.size == 'Small' }}>Small</option>
+                            <option value="Large" {{ 'selected' if item_to_edit and item_to_edit.size == 'Large' }}>Large</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Purchase Date</label>
+                        <input type="text" id="purchase-date-picker" name="purchase_date"
+                               value="{{ item_to_edit.purchase_date if item_to_edit else '' }}"
+                               required placeholder="Select Date">
+                    </div>
+
+                    <div style="grid-column: 1 / -1; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e0;">
+                        <h4 style="font-family: 'Oswald'; color: #4a5568; margin: 0 0 15px 0;">Seat Config</h4>
+                        <div class="form-grid">
+                            <div><label>Eco Rows</label><input type="number" name="eco_rows" required min="1"></div>
+                            <div>
+                                <label>Eco Cols (3, 6, 9...)</label>
+                                <input type="number" name="eco_cols" required min="3" max="9" step="3" placeholder="e.g. 6">
+                            </div>
+                            <div id="bus-config" style="display: none; grid-column: 1 / -1;">
+                                <div class="form-grid">
+                                    <div><label>Biz Rows</label><input type="number" name="bus_rows" id="bus_rows" min="0"></div>
+                                    <div>
+                                        <label>Biz Cols (2, 4, 6...)</label>
+                                        <input type="number" name="bus_cols" id="bus_cols" min="2" step="2" placeholder="e.g. 4">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div><label>Worker ID</label><input type="text" name="id_worker" value="{{ item_to_edit.id_worker if item_to_edit else '' }}" {{ 'readonly' if item_to_edit }} required pattern="[0-9]+"></div>
+                    <div><label>First Name</label><input type="text" name="first_name" value="{{ item_to_edit.first_name if item_to_edit else '' }}" required pattern="[א-ת\s]+"></div>
+                    <div><label>Last Name</label><input type="text" name="last_name" value="{{ item_to_edit.last_name if item_to_edit else '' }}" required pattern="[א-ת\s]+"></div>
+                    <div><label>Phone</label><input type="text" name="phone" value="{{ item_to_edit.phone_number if item_to_edit else '' }}" required pattern="[0-9]+"></div>
+                    <div style="grid-column: 1 / -1;">
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; background: #f0fff4; padding: 10px; border-radius: 6px;">
+                            <input type="checkbox" name="long_flights" value="1" {% if item_to_edit and item_to_edit.long_flights %}checked{% endif %} style="width: 20px; height: 20px; margin: 0;">
+                            <span style="color: #2f855a; font-weight: bold;">Qualified for Long Haul Flights</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label>Start Date</label>
+                        <input type="text" id="start-date-picker" name="start_date"
+                               value="{{ item_to_edit.start_date if item_to_edit else '' }}"
+                               required placeholder="Select Date">
+                    </div>
+                    <div>
+                        <label>Address</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" name="city" placeholder="City" value="{{ item_to_edit.city if item_to_edit else '' }}" required>
+                            <input type="text" name="street" placeholder="Street" value="{{ item_to_edit.street if item_to_edit else '' }}" required>
+                            <input type="number" name="house_number" placeholder="No." value="{{ item_to_edit.house_number if item_to_edit else '' }}" required style="width: 80px;">
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div style="margin-top: 25px; display: flex; gap: 15px; justify-content: flex-end;">
+                <a href="{{ url_for('manager_resources') }}" class="btn-back" style="text-decoration:none;">Cancel</a>
+                <button type="submit" class="btn-next" style="background-color: #2f855a;">Save Changes</button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="tabs-container">
+        <div class="tab-btn active" onclick="switchTab('planes')">
+            <i class="fas fa-plane"></i> Aircraft Fleet
+        </div>
+        <div class="tab-btn" onclick="switchTab('pilots')">
+            <i class="fas fa-user-tie"></i> Pilots
+        </div>
+        <div class="tab-btn" onclick="switchTab('attendants')">
+            <i class="fas fa-concierge-bell"></i> Service Crew
+        </div>
+    </div>
+
+    <div id="tab-planes" class="tab-content active">
+        <div style="text-align: right; margin-bottom: 15px;">
+            <a href="{{ url_for('manager_resources', add_type='aircraft') }}" class="btn-next">
+                <i class="fas fa-plus"></i> Add New Aircraft
+            </a>
+        </div>
+        <table class="admin-table">
+            <thead><tr><th>ID</th><th>Manufacturer</th><th>Size</th></tr></thead>
+            <tbody>
+                {% for p in planes %}
+                <tr>
+                    <td><strong>{{ p.id_plane }}</strong></td>
+                    <td>{{ p.manufacturer }}</td>
+                    <td><span class="badge" style="background: {{ '#ebf8ff' if p.size=='Large' else '#f0fff4' }}; padding: 4px 8px; border-radius: 4px;">{{ p.size }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div id="tab-pilots" class="tab-content">
+        <div style="text-align: right; margin-bottom: 15px;">
+            <a href="{{ url_for('manager_resources', add_type='pilot') }}" class="btn-next">
+                <i class="fas fa-plus"></i> Add New Pilot
+            </a>
+        </div>
+        <table class="admin-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Long Haul</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for pilot in pilots %}
+                <tr>
+                    <td>{{ pilot.id_worker }}</td>
+                    <td>{{ pilot.first_name }} {{ pilot.last_name }}</td>
+                    <td>
+                        {% if pilot.long_flights %}
+                        <span style="color: #2f855a;"><i class="fas fa-check-circle"></i> Qualified</span>
+                        {% else %}
+                        <span style="color: #cbd5e0;"><i class="fas fa-times-circle"></i></span>
+                        {% endif %}
+                    </td>
+                    <td><a href="{{ url_for('manager_resources', edit_type='pilot', edit_id=pilot.id_worker) }}" style="text-decoration: none; font-weight: 600; color: #3182ce;"><i class="fas fa-edit"></i> Edit</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div id="tab-attendants" class="tab-content">
+        <div style="text-align: right; margin-bottom: 15px;">
+            <a href="{{ url_for('manager_resources', add_type='attendant') }}" class="btn-next">
+                <i class="fas fa-plus"></i> Add Attendant
+            </a>
+        </div>
+        <table class="admin-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Long Haul</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for fa in attendants %}
+                <tr>
+                    <td>{{ fa.id_worker }}</td>
+                    <td>{{ fa.first_name }} {{ fa.last_name }}</td>
+                    <td>
+                        {% if fa.long_flights %}
+                        <span style="color: #2f855a;"><i class="fas fa-check-circle"></i> Qualified</span>
+                        {% else %}
+                        <span style="color: #cbd5e0;"><i class="fas fa-times-circle"></i></span>
+                        {% endif %}
+                    </td>
+                    <td><a href="{{ url_for('manager_resources', edit_type='attendant', edit_id=fa.id_worker) }}" style="text-decoration: none; font-weight: 600; color: #3182ce;"><i class="fas fa-edit"></i> Edit</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    // Tab Switching Logic
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+        document.getElementById('tab-' + tabName).classList.add('active');
+
+        const btns = document.querySelectorAll('.tab-btn');
+        if(tabName === 'planes') btns[0].classList.add('active');
+        if(tabName === 'pilots') btns[1].classList.add('active');
+        if(tabName === 'attendants') btns[2].classList.add('active');
+
+        localStorage.setItem('activeAdminTab', tabName);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedTab = localStorage.getItem('activeAdminTab');
+        if(savedTab) { switchTab(savedTab); }
+
+        // הגדרת לוחות השנה בפורמט Airbnb
+        const commonConfig = {
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "F j, Y",
+            theme: "airbnb",
+            disableMobile: "true"
+        };
+
+        if (document.getElementById("purchase-date-picker")) {
+            flatpickr("#purchase-date-picker", commonConfig);
+        }
+
+        if (document.getElementById("start-date-picker")) {
+            flatpickr("#start-date-picker", commonConfig);
+        }
+    });
+
+    // Size Select Logic
+    const sizeSelect = document.getElementById('size-select');
+    if (sizeSelect) {
+        sizeSelect.addEventListener('change', function() {
+            const busConfig = document.getElementById('bus-config');
+            const busRows = document.getElementById('bus_rows');
+            const busCols = document.getElementById('bus_cols');
+            if (this.value === 'Large') {
+                busConfig.style.display = 'block';
+                busRows.required = true; busCols.required = true;
+            } else {
+                busConfig.style.display = 'none';
+                busRows.required = false; busCols.required = false;
+            }
+        });
+    }
+</script>
+{% endblock %}

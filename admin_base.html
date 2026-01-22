@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}FlyTau Manager{% endblock %}
+
+{% block content %}
+<div class="admin-wrapper">
+    <aside class="admin-sidebar">
+        <div class="admin-logo">FLYTAU <span style="font-size: 0.8em; color: #d4af37;">ADMIN</span></div>
+
+        <nav>
+            <ul class="sidebar-menu">
+                <li>
+                    <a href="{{ url_for('manager_dashboard') }}"
+                       class="sidebar-link {% if request.endpoint == 'manager_dashboard' %}active{% endif %}">
+                       ✈ Flights Operation
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ url_for('manager_resources') }}"
+                       class="sidebar-link {% if request.endpoint == 'manager_resources' %}active{% endif %}">
+                       🛠 Resources & Crew
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ url_for('manager_reports') }}"
+                       class="sidebar-link {% if request.endpoint == 'manager_reports' %}active{% endif %}">
+                       📊 Executive Reports
+                    </a>
+                </li>
+
+                <li style="border-top: 1px solid rgba(255,255,255,0.1); margin: 15px 10px;"></li>
+
+                <li>
+                    <div style="padding: 10px 15px; color: #a0aec0; font-size: 0.85rem; font-weight: 600;">
+                        Hello, {{ session.first_name }}
+                    </div>
+                </li>
+                <li>
+                    <a href="/logout" class="sidebar-link" style="color: #fc8181;">
+                       Logout ➜
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="admin-main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash-message {{ 'flash-success' if category == 'success' else 'flash-error' }}" style="margin-bottom: 20px;">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block admin_content %}{% endblock %}
+    </main>
+</div>
+{% endblock %}

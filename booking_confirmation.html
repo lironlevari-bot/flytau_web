@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking Confirmed - FlyTAU{% endblock %}
+
+{% block content %}
+<div class="container confirmation-wrapper">
+    <div class="confirmation-card">
+        <div class="confirmation-icon">
+            <i class="fas fa-check-circle" style="color: #2f855a; font-size: 4rem;"></i>
+        </div>
+
+        <h1 class="confirmation-title">Booking Confirmed!</h1>
+        <p class="confirmation-subtitle">Thank you for flying with FlyTAU.</p>
+
+        <div class="reference-box">
+            <p class="reference-label">Booking Reference(s)</p>
+            
+            {# פירוק מחרוזת המזהים בחזרה לרשימה #}
+            {% set id_list = booking_ids.split(',') %}
+            
+            {% if id_list|length > 1 %}
+                <div style="display: flex; justify-content: space-around; margin-top: 15px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+                    <div>
+                        <span style="font-size: 0.85rem; color: #718096; font-weight: 600; text-transform: uppercase;">Outbound</span>
+                        <p class="reference-number" style="font-size: 1.8rem; margin-top: 5px;">#{{ id_list[0] }}</p>
+                    </div>
+                    <div style="border-left: 2px solid #e2e8f0; height: 50px; margin-top: 10px;"></div>
+                    <div>
+                        <span style="font-size: 0.85rem; color: #718096; font-weight: 600; text-transform: uppercase;">Return</span>
+                        <p class="reference-number" style="font-size: 1.8rem; margin-top: 5px;">#{{ id_list[1] }}</p>
+                    </div>
+                </div>
+            {% else %}
+                <p class="reference-number">#{{ id_list[0] }}</p>
+            {% endif %}
+        </div>
+
+        <p class="confirmation-text">
+            Your booking is successfully registered under: <strong class="highlight-email">{{ email }}</strong>.
+        </p>
+
+        <div style="margin-top: 30px;">
+            <a href="/" class="btn btn-confirmation-home">Back to Home Page</a>
+            {% if session.get('role') == 'customer' %}
+                <a href="{{ url_for('view_bookings') }}" class="btn-secondary" style="margin-left: 15px; text-decoration: none;">View in My Bookings</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

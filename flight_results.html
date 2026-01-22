@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results - FlyTAU{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 40px; margin-bottom: 60px;">
+
+    <div class="top-bar" style="margin-bottom: 20px;">
+      <div class="nav-area">
+          <a class="nav-btn" href="/">Back to Search</a>
+      </div>
+    </div>
+
+    <h2 style="text-align: center; color: #1a2a6c; font-family: 'Oswald';">Choose Your Flights</h2>
+    <p style="text-align: center; margin-bottom: 30px; color: #718096;">Searching for <strong>{{ passengers }}</strong> passenger{{ 's' if passengers|int > 1 }}</p>
+
+    <form action="{{ url_for('save_flight_selection') }}" method="POST">
+
+        <div class="flight-section">
+            <h3 class="flight-section-title">
+                <span>
+                    <i class="fas fa-plane-departure" style="color: #1a2a6c; margin-right: 8px;"></i>
+                    Outbound: {{ origin }} <i class="fas fa-long-arrow-alt-right" style="color: #cbd5e0; margin: 0 5px;"></i> {{ destination }}
+                </span>
+                <small>({{ date }})</small>
+            </h3>
+
+            {% if outbound_flights %}
+                <table class="flights-table">
+                    {% for flight in outbound_flights %}
+                    <tr class="flight-row">
+                        <td style="width: 50px; text-align: center;">
+                            <input type="radio" name="outbound_flight" value="{{ flight.id_flight }}" required
+                                   style="width: 20px; height: 20px; cursor: pointer;">
+                        </td>
+                        <td class="col-time">
+                            <div class="dt">{{ flight.departure_display.split(',')[1] }}</div>
+                            <div class="sub">{{ flight.origin }}</div>
+                        </td>
+                        <td class="arrow">✈</td>
+                        <td class="col-time">
+                            <div class="dt">{{ flight.arrival_display.split(',')[1] }}</div>
+                            <div class="sub">{{ flight.destination }}</div>
+                        </td>
+                        <td class="col-price">${{ flight.min_price }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            {% else %}
+                <div class="no-flights-alert">
+                    <p>No flights found on this date.</p>
+                    {% if suggested_outbound %}
+                        <p>Nearest available date: <strong>{{ suggested_outbound }}</strong></p>
+                        <a href="{{ url_for('search_flights', origin=origin, destination=destination, date=suggested_outbound, trip_type=trip_type, return_date=return_date, passengers=passengers) }}" class="btn-switch-oneway">Search this date</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        {% if trip_type == 'round' %}
+        <div class="flight-section" style="margin-top: 50px;">
+            <h3 class="flight-section-title" style="color:#1a2a6c;">
+    <span>
+        <i class="fas fa-plane-arrival" style="margin-right: 8px;"></i>
+        Return: {{ destination }} <i class="fas fa-long-arrow-alt-right" style="color: #cbd5e0; margin: 0 5px;"></i> {{ origin }}
+    </span>
+    <small>({{ return_date }})</small>
+</h3>
+
+            {% if return_flights %}
+                <table class="flights-table">
+                    {% for flight in return_flights %}
+                    <tr class="flight-row">
+                        <td style="width: 50px; text-align: center;">
+                            <input type="radio" name="return_flight" value="{{ flight.id_flight }}" required
+                                   style="width: 20px; height: 20px; cursor: pointer;">
+                        </td>
+                        <td class="col-time">
+                            <div class="dt">{{ flight.departure_display.split(',')[1] }}</div>
+                            <div class="sub">{{ flight.origin }}</div>
+                        </td>
+                        <td class="arrow">✈</td>
+                        <td class="col-time">
+                            <div class="dt">{{ flight.arrival_display.split(',')[1] }}</div>
+                            <div class="sub">{{ flight.destination }}</div>
+                        </td>
+                        <td class="col-price">${{ flight.min_price }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            {% else %}
+                <div class="no-flights-alert">
+                    <p>No return flights found on this date.</p>
+                    {% if suggested_return %}
+                        <p>Nearest available date: <strong>{{ suggested_return }}</strong></p>
+                        <a href="{{ url_for('search_flights', origin=origin, destination=destination, date=date, trip_type=trip_type, return_date=suggested_return, passengers=passengers) }}" class="btn-switch-oneway">Search this date</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if outbound_flights and (trip_type != 'round' or return_flights) %}
+            <div style="text-align: center; margin-top: 40px;">
+                <button type="submit" class="btn" style="padding: 15px 50px; font-size: 1.3rem; background-color: #1a2a6c; color: white; border: none; border-radius: 8px; cursor: pointer;">
+                    Continue to Seat Selection ➝
+                </button>
+            </div>
+        {% endif %}
+
+    </form>
+</div>
+{% endblock %}

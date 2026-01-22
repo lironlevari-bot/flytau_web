@@ -1,0 +1,176 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Executive Reports - FlyTau{% endblock %}
+
+{% block admin_content %}
+<div class="admin-container">
+
+    <div class="admin-header">
+        <div>
+            <h1 style="font-family: 'Oswald'; margin: 0; font-size: 2.5rem;">Executive Reports</h1>
+            <p style="color: #718096; margin-top: 5px;">Real-time performance metrics and business intelligence.</p>
+        </div>
+    </div>
+
+    <div class="filter-container" style="text-align: center; padding: 30px; background: white; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 30px;">
+        <h4 style="margin: 0 0 15px 0; color: #718096; font-weight: 500; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px;">Select Time Period</h4>
+
+        <form action="{{ url_for('manager_reports') }}" method="GET" style="display: flex; justify-content: center; gap: 15px;">
+
+            <button type="submit" name="filter" value="1m"
+                    class="btn-period {{ 'active' if current_filter == '1m' }}">
+                Last Month
+            </button>
+
+            <button type="submit" name="filter" value="3m"
+                    class="btn-period {{ 'active' if current_filter == '3m' }}">
+                Last 3 Months
+            </button>
+
+            <button type="submit" name="filter" value="6m"
+                    class="btn-period {{ 'active' if current_filter == '6m' }}">
+                Last 6 Months
+            </button>
+
+        </form>
+    </div>
+
+    <div class="kpi-row-container">
+        <div class="kpi-card revenue">
+            <div class="kpi-icon-wrapper"><i class="fas fa-coins"></i></div>
+            <div class="kpi-content">
+                <h3>${{ '{:,.0f}'.format(stats.total_revenue) }}</h3>
+                <p>Total Revenue</p>
+            </div>
+        </div>
+        <div class="kpi-card flights">
+            <div class="kpi-icon-wrapper"><i class="fas fa-plane-departure"></i></div>
+            <div class="kpi-content">
+                <h3>{{ stats.flight_count }}</h3>
+                <p>Flights in Period</p>
+            </div>
+        </div>
+        <div class="kpi-card users">
+            <div class="kpi-icon-wrapper"><i class="fas fa-users"></i></div>
+            <div class="kpi-content">
+                <h3>{{ stats.new_customers }}</h3>
+                <p>New Members</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-divider">
+        <h2 class="section-title"><i class="fas fa-table"></i> Operational Insights</h2>
+    </div>
+
+    <div class="insights-grid">
+        <div class="insight-card">
+            <h3 class="insight-title-blue">Crew Work Hours</h3>
+            <p class="insight-subtitle">Total flight hours by role & category.</p>
+            <table class="mini-table">
+                <thead>
+                    <tr>
+                        <th>Name</th><th>Role</th><th>Category</th><th style="text-align:right;">Hours</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for crew in insights.crew_stats %}
+                    <tr>
+                        <td style="font-weight:bold;">{{ crew.full_name }}</td>
+                        <td><span class="{{ 'badge-role-pilot' if crew.role == 'Pilot' else 'badge-role-attendant' }}">{{ crew.role }}</span></td>
+                        <td>{{ crew.flight_category }}</td>
+                        <td style="text-align:right;">{{ '{:.1f}'.format(crew.total_hours) }}h</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" style="text-align:center; padding: 20px;">No data available.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="insight-card">
+            <h3 class="insight-title-green">Fleet Utilization</h3>
+            <p class="insight-subtitle">Monthly utilization rate & dominant routes.</p>
+            <table class="mini-table">
+                <thead>
+                    <tr>
+                        <th>Plane</th><th>Period</th><th>Route</th><th style="text-align:center;">Flights</th><th style="text-align:right;">Util %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for plane in insights.fleet_stats %}
+                    <tr>
+                        <td style="font-weight:bold;">#{{ plane.Plane_ID }}</td>
+                        <td>{{ plane.Month }}/{{ plane.Year }}</td>
+                        <td><span class="badge-route">{{ plane.Dominant_Route }}</span></td>
+                        <td style="text-align:center;">{{ plane.Performed_Flights }}</td>
+                        <td style="text-align:right;">
+                            <span class="{{ 'util-high' if plane.Utilization_Rate_Percent > 50 else 'util-low' }}">
+                                {{ '{:.1f}'.format(plane.Utilization_Rate_Percent) }}%
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="text-align:center; padding: 20px;">No data available.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="section-divider">
+        <h2 class="section-title"><i class="fas fa-chart-area"></i> Strategic Analysis & Trends</h2>
+    </div>
+
+    <div class="report-card">
+        <div class="report-header header-blue">
+            <h3><i class="fas fa-chart-bar" style="margin-right: 10px;"></i> Revenue Analysis</h3>
+        </div>
+        <div class="report-body">
+            <div class="report-text-col">
+                <h4 class="report-title">Executive Summary</h4>
+                <ul class="report-list">
+                    <li><strong>Business Dominance:</strong> Business class leads with Boeing ($2,500).</li>
+                    <li><strong>Small Aircraft:</strong> Dassault shows lower profitability.</li>
+                </ul>
+                <div class="action-box action-blue">
+                    <h5>Action Items</h5>
+                    <ul>
+                        <li>Prioritize Boeing for business routes.</li>
+                        <li>Re-evaluate small fleet pricing.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="report-image-col">
+                <img src="{{ url_for('static', filename='images/revenue_chart.png') }}" alt="Revenue Chart" class="report-img">
+            </div>
+        </div>
+    </div>
+
+    <div class="report-card">
+        <div class="report-header header-red">
+            <h3><i class="fas fa-exclamation-triangle" style="margin-right: 10px;"></i> Cancellation Trends</h3>
+        </div>
+        <div class="report-body">
+             <div class="report-text-col">
+                <h4 class="report-title">Risk Analysis</h4>
+                <ul class="report-list">
+                    <li><strong>Peak:</strong> October 2025 (50% rate).</li>
+                    <li><strong>Stability:</strong> Zero cancellations in Dec/Jan.</li>
+                </ul>
+                <div class="action-box action-red">
+                    <h5>Action Items</h5>
+                    <ul>
+                        <li>Investigate October anomalies.</li>
+                        <li>Enforce cancellation fees.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="report-image-col">
+                <img src="{{ url_for('static', filename='images/cancellation_chart.png') }}" alt="Cancellation Chart" class="report-img">
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

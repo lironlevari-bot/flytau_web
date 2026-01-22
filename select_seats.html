@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block title %}Select Seats - FlyTAU{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <div class="booking-steps">
+        <div class="step-item {% if phase_title == 'Outbound' %}active{% endif %}">
+            <span class="step-dot">1</span> Outbound Seat
+        </div>
+
+        {% if session.get('trip_context', {}).get('trip_type') == 'round' %}
+        <div class="step-item {% if phase_title == 'Return' %}active{% endif %}">
+            <span class="step-dot">2</span> Return Seat
+        </div>
+        {% endif %}
+
+        <div class="step-item">
+            <span class="step-dot">{% if session.get('trip_context', {}).get('trip_type') == 'round' %}3{% else %}2{% endif %}</span>
+            Details & Payment
+        </div>
+    </div>
+
+    <div class="top-bar">
+      <div class="nav-area">
+          <a class="nav-btn" href="/">Back to Search</a>
+      </div>
+    </div>
+
+    <div class="hero">
+      <h2 class="hero-title">Select Your Seats</h2>
+      <p style="text-align: center; color: #4a5568; font-size: 1.2rem; margin-top: -10px;">
+          Please select <strong style="color: #1a2a6c;">{{ passengers }}</strong> seat(s) for the <strong>{{ phase_title }}</strong> flight.
+      </p>
+    </div>
+
+    <div class="flight-summary">
+      <div class="flight-summary-left">
+        <span class="phase-badge {% if phase_title == 'Outbound' %}badge-outbound{% else %}badge-return{% endif %}">
+            {{ phase_title }} Flight
+        </span>
+        <div class="flight-number">Flight No. {{ flight.id_flight }}</div>
+        <div class="flight-route">{{ flight.origin }} → {{ flight.destination }}</div>
+      </div>
+      <div class="flight-summary-right">
+        <div class="flight-time">
+          <span class="label">Departure:</span>
+          <span class="value">{{ flight.departure_display }}</span>
+        </div>
+        <div class="flight-time">
+          <span class="label">Arrival:</span>
+          <span class="value">{{ flight.arrival_display }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="seat-legend">
+        <div class="legend-item">
+            <span class="legend-box business-available"></span>
+            <span class="legend-text">Business Class</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-box economy-available"></span>
+            <span class="legend-text">Economy Class</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-box occupied"></span>
+            <span class="legend-text">Taken</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-box selected"></span>
+            <span class="legend-text">Selected</span>
+        </div>
+    </div>
+
+    <div class="plane-container">
+
+        {% if plane.has_class('Business') %}
+        <div class="cabin-section">
+            <h3 class="cabin-title">Business Class</h3>
+            <div class="cabin-price">{{ prices['Business'] }} per seat</div>
+
+            {% set rows, cols = plane.rows_cols('Business') %}
+
+            <div class="seats-row header-row">
+                <div class="row-number-placeholder"></div>
+                <div class="seats-cluster">
+                    {% for c in range(cols) %}
+                        <div class="col-header" style="{% if c == 2 or c == 4 %}margin-left: 30px;{% endif %}">
+                            {{ col_letters[c] }}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% for r in range(1, rows + 1) %}
+            <div class="seats-row">
+                <div class="row-number">{{ r }}</div>
+                <div class="seats-cluster">
+                    {% for c in range(cols) %}
+                        {% set letter = col_letters[c] %}
+                        {% set is_taken = (r, letter) in occupied['Business'] %}
+
+                        <div class="seat-wrapper" style="{% if c == 2 or c == 4 %}margin-left: 30px;{% endif %}">
+                            <input type="checkbox"
+                                   form="seats-form"
+                                   class="seat-checkbox"
+                                   id="bus-{{r}}-{{letter}}"
+                                   name="seats"
+                                   value="Business-{{r}}-{{letter}}"
+                                   {% if is_taken %}disabled{% endif %}
+                                   onchange="handleSeatSelection()">
+                            <label for="bus-{{r}}-{{letter}}"
+                                   class="seat business {% if is_taken %}occupied{% endif %}">
+                                {{ r }}{{ letter }}
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="cabin-section">
+            <h3 class="cabin-title">Economy Class</h3>
+            <div class="cabin-price">{{ prices['Economy'] }} per seat</div>
+            {% set bus_rows_count = plane.rows_cols('Business')[0] %}
+            {% set eco_rows, eco_cols = plane.rows_cols('Economy') %}
+
+            <div class="seats-row header-row">
+                <div class="row-number-placeholder"></div>
+                <div class="seats-cluster">
+                    {% for c in range(eco_cols) %}
+                        <div class="col-header" style="{% if c == 3 or c == 6 %}margin-left: 30px;{% endif %}">
+                            {{ col_letters[c] }}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% for r in range(bus_rows_count + 1, bus_rows_count + eco_rows + 1) %}
+            {# חישוב מספר השורה האמיתי בבסיס הנתונים עבור מחלקת תיירים #}
+            {% set db_row = r - bus_rows_count %}
+            <div class="seats-row">
+                <div class="row-number">{{ r }}</div>
+                <div class="seats-cluster">
+                    {% for c in range(eco_cols) %}
+                        {% set letter = col_letters[c] %}
+                        {# בדיקת תפוסה לפי השורה ב-DB #}
+                        {% set is_taken = (db_row, letter) in occupied['Economy'] %}
+
+                        <div class="seat-wrapper" style="{% if c == 3 or c == 6 %}margin-left: 30px;{% endif %}">
+                            <input type="checkbox"
+                                   form="seats-form"
+                                   class="seat-checkbox"
+                                   id="eco-{{r}}-{{letter}}"
+                                   name="seats"
+                                   {# שליחת מספר השורה הנכון (db_row) ל-Python #}
+                                   value="Economy-{{db_row}}-{{letter}}"
+                                   {% if is_taken %}disabled{% endif %}
+                                   onchange="handleSeatSelection()">
+                            <label for="eco-{{r}}-{{letter}}"
+                                   class="seat economy {% if is_taken %}occupied{% endif %}">
+                                <span class="seat-code">{{ r }}{{ letter }}</span>
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="sticky-selection-bar">
+    <div id="seat-counter" style="font-weight: bold; color: #e53e3e; font-size: 1.2rem;">
+        Selected: <span id="current-count">0</span> / {{ passengers }}
+    </div>
+
+    <form action="{{ url_for('process_booking') }}" method="POST" id="seats-form">
+        <input type="hidden" name="flight_id" value="{{ flight.id_flight }}">
+        <button type="submit" id="btn-continue" class="btn" disabled
+                style="background-color: #cbd5e0; color: white; padding: 12px 40px; font-size: 1.1rem; border: none; border-radius: 8px; cursor: not-allowed; transition: all 0.3s ease;">
+            Select {{ passengers }} more
+        </button>
+    </form>
+</div>
+
+<script>
+    const MAX_SEATS = {{ passengers }};
+
+    // 5. גלילה אוטומטית לראש סרגל השלבים כשהדף נטען
+    window.addEventListener('DOMContentLoaded', (event) => {
+        const bookingSteps = document.querySelector('.booking-steps');
+        if (bookingSteps) {
+            bookingSteps.scrollIntoView({ behavior: 'smooth' });
+        }
+    });
+
+    function handleSeatSelection() {
+        const checkboxes = document.querySelectorAll('.seat-checkbox');
+        const checked = document.querySelectorAll('.seat-checkbox:checked');
+        const count = checked.length;
+        const counterEl = document.getElementById('current-count');
+        const counterContainer = document.getElementById('seat-counter');
+        const btn = document.getElementById('btn-continue');
+
+        counterEl.innerText = count;
+
+        checkboxes.forEach(cb => {
+            if (!cb.checked && !cb.disabled && count >= MAX_SEATS) {
+                cb.dataset.locked = "true";
+                cb.disabled = true;
+            } else if (cb.dataset.locked === "true" && count < MAX_SEATS) {
+                cb.disabled = false;
+                delete cb.dataset.locked;
+            }
+        });
+
+        if (count === MAX_SEATS) {
+            btn.disabled = false;
+            btn.style.backgroundColor = "#1a2a6c";
+            btn.style.cursor = "pointer";
+            btn.innerText = "Continue to Passenger Details ➝";
+            counterContainer.style.color = "#2f855a";
+        } else {
+            btn.disabled = true;
+            btn.style.backgroundColor = "#cbd5e0";
+            btn.style.cursor = "not-allowed";
+            let remaining = MAX_SEATS - count;
+            btn.innerText = `Select ${remaining} more`;
+            counterContainer.style.color = "#e53e3e";
+        }
+    }
+</script>
+{% endblock %}

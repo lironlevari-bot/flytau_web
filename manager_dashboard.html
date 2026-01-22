@@ -1,0 +1,565 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Flights Operation - FlyTau{% endblock %}
+
+{% block extra_head %}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% endblock %}
+
+{% block admin_content %}
+<div class="admin-container">
+    <div class="admin-header">
+        <h1 style="font-family: 'Oswald'; color: #1a202c; margin: 0;">Flights Operation Center</h1>
+    </div>
+
+    <div class="dashboard-wrapper">
+        <h2 style="font-family: 'Oswald'; color: #2d3748; margin-bottom: 20px;">Schedule New Flight</h2>
+
+        <div class="wizard-card">
+            <div class="steps-indicator">
+                <div class="step-badge active" id="badge-1">1</div>
+                <div class="step-badge" id="badge-2">2</div>
+                <div class="step-badge" id="badge-3">3</div>
+                <div class="step-badge" id="badge-4">4</div>
+            </div>
+
+            <form action="{{ url_for('add_flight') }}" method="POST" id="wizardForm">
+                <div id="step-1" class="wizard-step">
+                    <div class="step-title">Step 1: Route & Schedule</div>
+                    <div class="form-grid">
+                        <div>
+                            <label>Route (Search by Origin)</label>
+                            <select name="id_route" id="routeSelect" required placeholder="Type Origin City...">
+                                <option value="">-- Choose Route --</option>
+                                {% for route in form_data.routes %}
+                                    <option value="{{ route.id_route }}" data-origin="{{ route.origin_city }} {{ route.origin_code }}">
+                                        {{ route.origin_city }} ({{ route.origin_code }}) ➝ {{ route.destination_city }} ({{ route.destination_code }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label>Departure Time</label>
+                            <input type="text" name="departure_time" id="deptTime" required placeholder="Select Date and Time...">
+                        </div>
+                    </div>
+                    <div class="wizard-actions" style="justify-content: flex-end;">
+                        <button type="button" class="btn-next" id="btn-check-avail" onclick="checkAvailabilityAndNext()">Next: Find Planes ➝</button>
+                    </div>
+                </div>
+
+                <div id="step-2" class="wizard-step" style="display: none;">
+                    <div class="step-title">Step 2: Select Aircraft</div>
+                    <div id="flight-info-display" class="info-box"></div>
+                    <label>Available Planes</label>
+                    <select name="id_plane" id="planeSelect" onchange="handlePlaneSelection()">
+                        <option value="">-- Choose Plane --</option>
+                    </select>
+                    <div id="plane-error" style="color: #c53030; display: none; margin-top: 10px; font-weight:bold;">❌ No planes available.</div>
+                    <div class="wizard-actions">
+                        <button type="button" class="btn-back" onclick="showStep(1)">← Back</button>
+                        <button type="button" class="btn-next" id="btn-to-step3" disabled onclick="showStep(3)">Next: Pricing ➝</button>
+                    </div>
+                </div>
+
+                <div id="step-3" class="wizard-step" style="display: none;">
+                    <div class="step-title">Step 3: Ticket Pricing</div>
+                    <div class="form-grid">
+                        <div>
+                            <label>Economy Class Price ($)</label>
+                            <input type="number" name="price_economy" id="priceEco" required min="1" placeholder="e.g. 150" oninput="validatePricing()">
+                        </div>
+                        <div id="business-price-container">
+                            <label>Business Class Price ($)</label>
+                            <input type="number" name="price_business" id="priceBusiness" min="1" placeholder="e.g. 400" oninput="validatePricing()">
+                        </div>
+                    </div>
+                    <div class="wizard-actions">
+                        <button type="button" class="btn-back" onclick="showStep(2)">← Back</button>
+                        <button type="button" class="btn-next" id="btn-to-step4" disabled onclick="showStep(4)">Next: Assign Crew ➝</button>
+                    </div>
+                </div>
+
+                <div id="step-4" class="wizard-step" style="display: none;">
+                    <div class="step-title">Step 4: Crew Assignment</div>
+                    <div id="crew-requirements" class="info-box" style="background: #fffaf0; border-color: #ed8936; color: #c05621;"></div>
+
+                    <div class="form-grid">
+                        <div>
+                            <label>Pilots (Select <span id="req-pilots"></span>)</label>
+                            <div id="pilotsContainer" class="crew-list-container">
+                                <p style="color: #a0aec0; text-align: center; margin-top: 80px;">Complete previous steps to see pilots</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label>Attendants (Select <span id="req-attendants"></span>)</label>
+                            <div id="attendantsContainer" class="crew-list-container">
+                                <p style="color: #a0aec0; text-align: center; margin-top: 80px;">Complete previous steps to see attendants</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="crew-validation-error" style="margin-top: 15px; font-weight: 600; color: #c53030;"></div>
+
+                    <div class="wizard-actions">
+                        <button type="button" class="btn-back" onclick="showStep(3)">← Back</button>
+                        <button type="submit" id="btn-finish" class="btn-next" style="background-color: #2f855a;" disabled> Create Flight</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="wizard-error-modal" class="modal">
+        <div class="modal-content" style="border-top: 6px solid #e53e3e;">
+            <span class="close-btn" onclick="closeWizardError()">&times;</span>
+            <h2 style="color: #e53e3e; margin-bottom: 15px; text-align: center;">
+                <i class="fas fa-exclamation-circle"></i> Resource Alert
+            </h2>
+            <p id="wizard-error-text" style="font-size: 1.1rem; line-height: 1.6; color: #4a5568; margin-bottom: 25px; text-align: center;"></p>
+            <button class="btn" onclick="closeWizardError()" style="background-color: #e53e3e; width: 100%; border: none; color: white; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+                Close & Review
+            </button>
+        </div>
+    </div>
+
+    <div id="cancel-confirm-modal" class="modal">
+        <div class="modal-content" style="border-top: 6px solid #c53030;">
+            <span class="close-btn" onclick="closeCancelModal()">&times;</span>
+            <h2 style="color: #c53030; margin-bottom: 15px; text-align: center;">
+                <i class="fas fa-trash-alt"></i> Cancel Flight
+            </h2>
+            <p style="font-size: 1.1rem; line-height: 1.6; color: #4a5568; margin-bottom: 25px; text-align: center;">
+                Are you sure you want to cancel flight <strong id="cancel-flight-id-display"></strong>?<br>
+                This action will delete all bookings associated with this flight and cannot be undone.
+            </p>
+            <div style="display: flex; gap: 15px;">
+                <button type="button" class="btn" onclick="confirmCancellation()" style="background-color: #c53030; flex: 1; border: none; color: white; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+                    Yes, Cancel Flight
+                </button>
+                <button type="button" class="btn" onclick="closeCancelModal()" style="background-color: #edf2f7; color: #4a5568; flex: 1; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+                    Keep Flight
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-wrapper flights-table-card">
+        <h3 style="font-family: 'Oswald'; margin-top: 0;">Existing Flights</h3>
+        <div class="table-responsive">
+            <table class="admin-table" id="flightsTable">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable(0)">ID <i class="fas fa-sort" style="color: #cbd5e0; font-size: 0.8em; margin-left: 5px;"></i></th>
+                        <th onclick="sortTable(1)">Route <i class="fas fa-sort" style="color: #cbd5e0; font-size: 0.8em; margin-left: 5px;"></i></th>
+                        <th onclick="sortTable(2)">Date & Time <i class="fas fa-sort" style="color: #cbd5e0; font-size: 0.8em; margin-left: 5px;"></i></th>
+                        <th onclick="sortTable(3)">Plane <i class="fas fa-sort" style="color: #cbd5e0; font-size: 0.8em; margin-left: 5px;"></i></th>
+                        <th onclick="sortTable(4)">Status <i class="fas fa-sort" style="color: #cbd5e0; font-size: 0.8em; margin-left: 5px;"></i></th>
+                        <th>Actions</th>
+                    </tr>
+                    <tr class="filter-row">
+                        <th><input type="text" class="filter-input" placeholder="Filter ID..." onkeyup="filterTable()"></th>
+                        <th><input type="text" class="filter-input" placeholder="Filter Route..." onkeyup="filterTable()"></th>
+                        <th><input type="text" class="filter-input" placeholder="Filter Date..." onkeyup="filterTable()"></th>
+                        <th><input type="text" class="filter-input" placeholder="Filter Plane..." onkeyup="filterTable()"></th>
+                        <th><input type="text" class="filter-input" placeholder="Filter Status..." onkeyup="filterTable()"></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in flights %}
+                    <tr>
+                        <td>#{{ f.id_flight }}</td>
+                        <td><strong>{{ f.origin_code }} ➝ {{ f.destination_code }}</strong></td>
+                        <td>{{ f.formatted_date }}</td>
+                        <td>{{ f.id_plane }}</td>
+                        <td><span class="status-{{ f.flight_status | lower }}">{{ f.flight_status }}</span></td>
+                        <td>
+                            {% if f.can_cancel %}
+                            <form id="cancel-form-{{ f.id_flight }}" action="/manager/cancel_flight" method="POST" style="display:inline;">
+                                <input type="hidden" name="flight_id" value="{{ f.id_flight }}">
+                                <button type="button" class="btn-cancel-admin" onclick="openCancelModal('{{ f.id_flight }}')">Cancel</button>
+                            </form>
+                            {% elif f.flight_status == 'Scheduled' %}
+                            <span class="locked-msg" title="Less than 72h">
+                                <i class="fas fa-lock" style="font-size: 0.9em;"></i> Locked
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<script>
+    let currentPlaneSize = '';
+    let isLongHaul = false;
+    let requiredPilots = 0;
+    let requiredAttendants = 0;
+    let tsRoute;
+    let flightIdToCancel = null;
+
+    // --- Modal Management ---
+
+    function showWizardError(msg) {
+        document.getElementById('wizard-error-text').innerText = msg;
+        document.getElementById('wizard-error-modal').style.display = 'block';
+    }
+
+    function closeWizardError() {
+        document.getElementById('wizard-error-modal').style.display = 'none';
+    }
+
+    function openCancelModal(flightId) {
+        flightIdToCancel = flightId;
+        document.getElementById('cancel-flight-id-display').innerText = '#' + flightId;
+        document.getElementById('cancel-confirm-modal').style.display = 'block';
+    }
+
+    function closeCancelModal() {
+        document.getElementById('cancel-confirm-modal').style.display = 'none';
+        flightIdToCancel = null;
+    }
+
+    function confirmCancellation() {
+        if (flightIdToCancel) {
+            document.getElementById('cancel-form-' + flightIdToCancel).submit();
+        }
+    }
+
+    // Close modals on outside click
+    window.onclick = function(event) {
+        const errModal = document.getElementById('wizard-error-modal');
+        const cancelModal = document.getElementById('cancel-confirm-modal');
+        if (event.target == errModal) closeWizardError();
+        if (event.target == cancelModal) closeCancelModal();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        flatpickr("#deptTime", {
+            enableTime: true,
+            dateFormat: "Y-m-d H:i",
+            minDate: "today",
+            time_24hr: true,
+            minuteIncrement: 5
+        });
+
+        tsRoute = new TomSelect("#routeSelect", {
+            create: false,
+            searchField: ['origin'],
+            dataAttr: 'data-origin',
+            sortField: { field: "text", order: "asc" }
+        });
+    });
+
+    // --- Table Filtering & Sorting ---
+    function filterTable() {
+        var table = document.getElementById("flightsTable");
+        var tr = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+        var inputs = document.getElementsByClassName("filter-input");
+
+        for (var i = 0; i < tr.length; i++) {
+            var showRow = true;
+            for (var j = 0; j < inputs.length; j++) {
+                var filterVal = inputs[j].value.toUpperCase();
+                var td = tr[i].getElementsByTagName("td")[j];
+
+                if (td && filterVal) {
+                    var txtValue = td.textContent || td.innerText;
+                    if (txtValue.toUpperCase().indexOf(filterVal) === -1) {
+                        showRow = false;
+                        break;
+                    }
+                }
+            }
+            tr[i].style.display = showRow ? "" : "none";
+        }
+    }
+
+    function sortTable(n) {
+        var table, rows, switching, i, x, y, shouldSwitch, dir, switchcount = 0;
+        table = document.getElementById("flightsTable");
+        switching = true;
+        dir = "asc";
+
+        while (switching) {
+            switching = false;
+            var tbody = table.getElementsByTagName("tbody")[0];
+            var bRows = tbody.getElementsByTagName("tr");
+
+            for (i = 0; i < (bRows.length - 1); i++) {
+                shouldSwitch = false;
+                x = bRows[i].getElementsByTagName("TD")[n];
+                y = bRows[i + 1].getElementsByTagName("TD")[n];
+
+                let xVal = x.textContent || x.innerText;
+                let yVal = y.textContent || y.innerText;
+
+                if (dir == "asc") {
+                    if (xVal.toLowerCase() > yVal.toLowerCase()) {
+                        shouldSwitch = true;
+                        break;
+                    }
+                } else if (dir == "desc") {
+                    if (xVal.toLowerCase() < yVal.toLowerCase()) {
+                        shouldSwitch = true;
+                        break;
+                    }
+                }
+            }
+            if (shouldSwitch) {
+                bRows[i].parentNode.insertBefore(bRows[i + 1], bRows[i]);
+                switching = true;
+                switchcount ++;
+            } else {
+                if (switchcount == 0 && dir == "asc") {
+                    dir = "desc";
+                    switching = true;
+                }
+            }
+        }
+    }
+
+    // --- Wizard Logic ---
+    function updateProgress(step) {
+        document.querySelectorAll('.step-badge').forEach(b => b.classList.remove('active', 'completed'));
+        for(let i=1; i < step; i++) {
+            document.getElementById('badge-' + i).classList.add('completed');
+            document.getElementById('badge-' + i).innerHTML = '✓';
+        }
+        const current = document.getElementById('badge-' + step);
+        current.classList.add('active');
+        current.innerHTML = step;
+    }
+
+    function showStep(stepNumber) {
+        document.querySelectorAll('.wizard-step').forEach(el => el.style.display = 'none');
+        document.getElementById('step-' + stepNumber).style.display = 'block';
+        updateProgress(stepNumber);
+    }
+
+    async function checkAvailabilityAndNext() {
+        const routeId = tsRoute.getValue();
+        const deptTime = document.getElementById('deptTime').value;
+        const nextBtn = document.getElementById('btn-check-avail');
+
+        if (!routeId || !deptTime) {
+            showWizardError("Please select route and departure time.");
+            return;
+        }
+
+        nextBtn.disabled = true;
+        nextBtn.innerHTML = 'Checking...';
+
+        try {
+            const response = await fetch('/api/check_availability', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ route_id: routeId, dept_time: deptTime })
+            });
+
+            const data = await response.json();
+
+            if (!data.can_proceed) {
+                showWizardError(data.error_msg || "Insufficient resources.");
+                return;
+            }
+
+            isLongHaul = data.is_long_haul;
+            document.getElementById('flight-info-display').innerHTML =
+                `<strong>Flight Info:</strong> Arrival: ${data.arrival_time} • Type: ${isLongHaul ? 'Long Haul 🌎' : 'Short Haul ✈️'}`;
+
+            const planeSelect = document.getElementById('planeSelect');
+            planeSelect.innerHTML = '<option value="">-- Choose Plane --</option>';
+
+            data.planes.forEach(p => {
+                if(p.is_valid) {
+                    const opt = document.createElement('option');
+                    opt.value = p.id_plane;
+
+                    // בניית הטקסט שיוצג בתיבת הבחירה
+                    let displayText = `${p.manufacturer} (ID: ${p.id_plane}) - ${p.size}`;
+
+                    // הוספת אזהרה לטקסט אם קיימת טיסה עתידית
+                    if (p.next_flight_info) {
+                        displayText += ` ⚠️ Next Flight: ${p.next_flight_info}`;
+                    }
+
+                    opt.text = displayText;
+                    opt.setAttribute('data-size', p.size);
+                    planeSelect.add(opt);
+                }
+            });
+
+            createCrewList('pilotsContainer', 'pilots', data.pilots);
+            createCrewList('attendantsContainer', 'attendants', data.attendants);
+
+            showStep(2);
+
+        } catch (err) {
+            console.error(err);
+            showWizardError("Error connecting to server.");
+        } finally {
+            nextBtn.disabled = false;
+            nextBtn.innerText = "Next: Find Planes ➝";
+        }
+    }
+
+    function createCrewList(containerId, inputName, crewList) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    if (crewList.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color: #c53030; margin-top:20px;">No available crew found.</p>';
+        return;
+    }
+
+    crewList.forEach(member => {
+        if (member.is_valid) {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'crew-item';
+
+            // שינוי עיצובי קטן כדי שהאזהרה תיראה טוב בתוך האלמנט
+            itemDiv.style.flexDirection = 'column';
+            itemDiv.style.alignItems = 'flex-start';
+            itemDiv.style.padding = '10px';
+
+            itemDiv.onclick = function(e) {
+                if (e.target.type !== 'checkbox') {
+                    const cb = this.querySelector('input');
+                    cb.checked = !cb.checked;
+                    toggleHighlight(this, cb.checked);
+                    validateCrewSelection();
+                }
+            };
+
+            const mainRow = document.createElement('div');
+            mainRow.style.display = 'flex';
+            mainRow.style.alignItems = 'center';
+            mainRow.style.width = '100%';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = inputName;
+            checkbox.value = member.id_worker;
+            checkbox.onclick = function(e) {
+                e.stopPropagation();
+                toggleHighlight(itemDiv, this.checked);
+                validateCrewSelection();
+            };
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'crew-name';
+            let html = `${member.name}`;
+            if (member.qualified_for_long_haul) {
+                html += `<span class="lh-badge">LH</span>`;
+            }
+            nameSpan.innerHTML = html;
+
+            mainRow.appendChild(checkbox);
+            mainRow.appendChild(nameSpan);
+            itemDiv.appendChild(mainRow);
+
+            // --- לוגיקת האזהרה החדשה ---
+            if (member.next_flight_info) {
+                const warningDiv = document.createElement('div');
+                warningDiv.style.fontSize = '0.75rem';
+                warningDiv.style.color = '#dd6b20'; // כתום אזהרה
+                warningDiv.style.marginTop = '4px';
+                warningDiv.style.paddingLeft = '25px'; // יישור מתחת לשם (אחרי הצ'קבוקס)
+                warningDiv.style.fontWeight = '500';
+                warningDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Next: ${member.next_flight_info}`;
+                itemDiv.appendChild(warningDiv);
+            }
+
+            container.appendChild(itemDiv);
+        }
+    });
+}
+
+    function toggleHighlight(div, isChecked) {
+        if (isChecked) div.classList.add('selected');
+        else div.classList.remove('selected');
+    }
+
+    function handlePlaneSelection() {
+        const select = document.getElementById('planeSelect');
+        const nextBtn = document.getElementById('btn-to-step3');
+        const selectedOpt = select.options[select.selectedIndex];
+
+        if (!selectedOpt || !selectedOpt.value) {
+            nextBtn.disabled = true;
+            return;
+        }
+
+        nextBtn.disabled = false;
+        currentPlaneSize = selectedOpt.getAttribute('data-size');
+
+        const busContainer = document.getElementById('business-price-container');
+        const busInput = document.getElementById('priceBusiness');
+
+        if (currentPlaneSize === 'Large') {
+            busContainer.style.display = 'block';
+            busInput.required = true;
+            requiredPilots = 3; requiredAttendants = 6;
+        } else {
+            busContainer.style.display = 'none';
+            busInput.required = false;
+            busInput.value = "";
+            requiredPilots = 2; requiredAttendants = 3;
+        }
+
+        document.getElementById('crew-requirements').innerText = `Requirements: ${requiredPilots} Pilots, ${requiredAttendants} Flight Attendants`;
+        document.getElementById('req-pilots').innerText = requiredPilots;
+        document.getElementById('req-attendants').innerText = requiredAttendants;
+
+        validatePricing();
+    }
+
+    function validatePricing() {
+        const ecoVal = document.getElementById('priceEco').value;
+        const busVal = document.getElementById('priceBusiness').value;
+        const nextBtn = document.getElementById('btn-to-step4');
+
+        let valid = (ecoVal > 0);
+        if (currentPlaneSize === 'Large') {
+            valid = valid && (busVal > 0);
+        }
+        nextBtn.disabled = !valid;
+    }
+
+    function validateCrewSelection() {
+        const pilotsChecked = document.querySelectorAll('#pilotsContainer input[type="checkbox"]:checked').length;
+        const attendantsChecked = document.querySelectorAll('#attendantsContainer input[type="checkbox"]:checked').length;
+
+        const errorDiv = document.getElementById('crew-validation-error');
+        const finishBtn = document.getElementById('btn-finish');
+
+        let messages = [];
+        if (pilotsChecked !== requiredPilots) messages.push(`Need ${requiredPilots} pilots (Selected: ${pilotsChecked})`);
+        if (attendantsChecked !== requiredAttendants) messages.push(`Need ${requiredAttendants} attendants (Selected: ${attendantsChecked})`);
+
+        if (messages.length > 0) {
+            errorDiv.innerText = "❌ " + messages.join(" | ");
+            errorDiv.style.color = "#c53030";
+            finishBtn.disabled = true;
+            finishBtn.style.backgroundColor = "#cbd5e0";
+        } else {
+            errorDiv.innerText = "✅ Crew selection valid";
+            errorDiv.style.color = "#2f855a";
+            finishBtn.disabled = false;
+            finishBtn.style.backgroundColor = "#2f855a";
+        }
+    }
+</script>
+{% endblock %}
