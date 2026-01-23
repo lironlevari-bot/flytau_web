@@ -176,7 +176,6 @@ and allows cancelling confirmed bookings with validation and confirmation modals
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        // שים לב לשימוש ב-safe בתוך הסקריפט כדי למנוע בעיות רינדור
         const isGuest = {{ 'true' if is_guest else 'false' }};
         if (isGuest) {
             document.querySelectorAll('.booking-item').forEach(item => item.style.display = 'block');
