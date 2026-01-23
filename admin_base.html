@@ -1,3 +1,6 @@
+<!-- Defines the structural layout for the administrative portal, featuring a persistent sidebar and dynamic navigation highlighting.
+Acts as a secondary base template to isolate management-specific logic, styles, and access control indicators. -->
+
 {% extends "base.html" %}
 
 {% block title %}FlyTau Manager{% endblock %}
@@ -10,6 +13,7 @@
         <nav>
             <ul class="sidebar-menu">
                 <li>
+                    {# Dynamically applies the 'active' class by comparing the current request endpoint to the link destination #}
                     <a href="{{ url_for('manager_dashboard') }}"
                        class="sidebar-link {% if request.endpoint == 'manager_dashboard' %}active{% endif %}">
                        Flights Operation
@@ -34,6 +38,7 @@
 
                 <li>
                     <div style="padding: 10px 15px; color: #a0aec0; font-size: 0.85rem; font-weight: 600;">
+                    {# Displays the authenticated manager's name from the session for personalized administrative access #}
                         Hello, {{ session.first_name }}
                     </div>
                 </li>
@@ -50,15 +55,17 @@
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% if messages %}
             {% for category, message in messages %}
+        {# Renders admin-specific operational feedback and success/error notifications within the main content area #}
               <div class="flash-message {{ 'flash-success' if category == 'success' else 'flash-error' }}" style="margin-bottom: 20px;">
                 {{ message }}
               </div>
             {% endfor %}
           {% endif %}
         {% endwith %}
-
+{# Placeholder for administrative child templates (Operations, Resources, Reports) to inject their specific content #}
         {% block admin_content %}{% endblock %}
     </main>
 </div>
 
 {% endblock %}
+
