@@ -130,9 +130,9 @@ Auto-fills authenticated user data and generates guest profiles for groups over 
 
 
                                <div id="phone-container">
-                                   {# בדיקה האם זה הנוסע הראשי והאם הוא לקוח רשום מחובר #}
+                                   {# Check if this is the primary passenger and if they are a logged-in registered customer #}
                                    {% if is_main_user %}
-                                       {# הצגת מספרי הטלפון הקיימים בדאטה-בייס #}
+                                       {# Displaying existing phone numbers in the database #}
                                        {% if user.phone_numbers %}
                                            {% for phone in user.phone_numbers %}
                                                <input type="tel"
@@ -143,7 +143,7 @@ Auto-fills authenticated user data and generates guest profiles for groups over 
                                                       style="margin-bottom: 8px;">
                                            {% endfor %}
                                        {% else %}
-                                           {# מקרה קצה: אם הלקוח רשום אבל משום מה אין לו טלפון במערכת #}
+                                           {# Edge case: if the customer is registered but for some reason has no phone in the system #}
                                            <input type="tel"
                                                   name="phone_numbers"
                                                   class="phone-input"
@@ -155,7 +155,7 @@ Auto-fills authenticated user data and generates guest profiles for groups over 
                                        <small class="registered-note">* Registered phone numbers cannot be changed here.</small>
 
                                    {% else %}
-                                       {# לוגיקה עבור אורח (לא מחובר) #}
+                                       {# Logic for guest (not logged-in) #}
                                        <input type="tel"
                                               name="phone_numbers"
                                               class="phone-input"
@@ -164,7 +164,7 @@ Auto-fills authenticated user data and generates guest profiles for groups over 
                                               title="Digits only, 9-15 characters"
                                               style="margin-bottom: 8px;">
 
-                                       {# כפתור הוספת טלפון - מופיע רק לאורחים #}
+                                       {# Add phone button - visible for guests only #}
                                        <button type="button" onclick="addPhoneField()" class="add-phone-link" style="background:none; border:none; color:#3182ce; cursor:pointer; padding:0; font-weight:600;">
                                            + Add Another Phone
                                        </button>
