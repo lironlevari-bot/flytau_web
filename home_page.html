@@ -250,12 +250,12 @@
         }
 
         if (origin && destination && origin.toLowerCase() === destination.toLowerCase()) {
-            alert("⚠️ You cannot fly to the same city you are departing from!");
+            alert("You cannot fly to the same city you are departing from!");
             isValid = false;
         }
 
         if (tripType === 'round' && (!returnDate || returnDate === '')) {
-            alert("⚠️ Please select a Return Date for a round trip.");
+            alert("Please select a Return Date for a round trip.");
             isValid = false;
         }
 
