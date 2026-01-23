@@ -1,3 +1,6 @@
+<!-- Displays outbound and return flight options with dynamic pricing based on user search criteria.
+Integrates intelligent date suggestions for unavailable routes and manages multi-leg flight selection within a unified form. -->
+
 {% extends "base.html" %}
 
 {% block title %}Search Results - FlyTAU{% endblock %}
@@ -16,6 +19,7 @@
 
     <form action="{{ url_for('save_flight_selection') }}" method="POST">
 
+    {# Dynamically renders outbound and optional return flight sections based on the selected trip type (Round Trip vs One Way) #}
         <div class="flight-section">
             <h3 class="flight-section-title">
                 <span>
@@ -49,6 +53,7 @@
             {% else %}
                 <div class="no-flights-alert">
                     <p>No flights found on this date.</p>
+                    {# Provides alternative travel date suggestions and deep-linking when no flights are available for the requested date #}
                     {% if suggested_outbound %}
                         <p>Nearest available date: <strong>{{ suggested_outbound }}</strong></p>
                         <a href="{{ url_for('search_flights', origin=origin, destination=destination, date=suggested_outbound, trip_type=trip_type, return_date=return_date, passengers=passengers) }}" class="btn-switch-oneway">Search this date</a>
@@ -76,6 +81,7 @@
                                    style="width: 20px; height: 20px; cursor: pointer;">
                         </td>
                         <td class="col-time">
+                    {# Extracts and formats the time component from the departure datetime string for clean UI display #}
                             <div class="dt">{{ flight.departure_display.split(',')[1] }}</div>
                             <div class="sub">{{ flight.origin }}</div>
                         </td>
@@ -99,7 +105,7 @@
             {% endif %}
         </div>
         {% endif %}
-
+{# Ensures the booking process only proceeds if valid flights are available and selected for all required legs #}
         {% if outbound_flights and (trip_type != 'round' or return_flights) %}
             <div style="text-align: center; margin-top: 40px;">
                 <button type="submit" class="btn" style="padding: 15px 50px; font-size: 1.3rem; background-color: #1a2a6c; color: white; border: none; border-radius: 8px; cursor: pointer;">
@@ -110,4 +116,5 @@
 
     </form>
 </div>
+
 {% endblock %}
