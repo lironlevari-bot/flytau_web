@@ -10,7 +10,7 @@ and allows cancelling confirmed bookings with validation and confirmation modals
 <div class="dashboard-container">
     <div class="header-section">
 
-        <!-- Switch page behavior between guest view and logged-in user view -->
+    {# Switches the UI context between an individual guest lookup and a comprehensive user booking history #}
         {% if is_guest %}
             <h1>Booking Details</h1>
             <p>Viewing details for booking #{{ (confirmed + completed + cancelled_by_you + cancelled_by_system)[0].info.id_booking if (confirmed or completed or cancelled_by_you or cancelled_by_system) else '' }}</p>
@@ -59,7 +59,7 @@ and allows cancelling confirmed bookings with validation and confirmation modals
             <div class="flight-card booking-item" data-status="{{ category }}">
                 <div style="margin-bottom: 15px;">
                     <h3 style="margin: 0; color: #2d3748;">✈ {{ booking.info.origin }} ➝ {{ booking.info.destination }}</h3>
-
+    {# Dynamically assigns CSS classes and labels based on the booking's lifecycle state (Confirmed, Completed, or Cancelled) #}
                     <span class="status-badge
                         {{ 'status-confirmed' if category == 'Confirmed' }}
                         {{ 'status-completed' if category == 'Completed' }}
@@ -138,6 +138,7 @@ and allows cancelling confirmed bookings with validation and confirmation modals
 
 {% block scripts %}
 <script>
+    // Facilitates instant status-based filtering by toggling element visibility without requiring a server-side refresh
     function filterBookings() {
         const selectedValue = document.getElementById('status-filter').value;
         const items = document.querySelectorAll('.booking-item');
@@ -146,7 +147,7 @@ and allows cancelling confirmed bookings with validation and confirmation modals
             item.style.display = (selectedValue === 'all' || itemStatus === selectedValue) ? 'block' : 'none';
         });
     }
-
+    // Enforces the airline's 36-hour pre-departure cancellation policy and calculates the 5% processing fee in real-time
     function initiateCancel(bookingId, flightTimeIso, totalPrice) {
         const flightDate = new Date(flightTimeIso);
         const now = new Date();
