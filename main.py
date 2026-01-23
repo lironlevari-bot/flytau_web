@@ -23,11 +23,9 @@ def customer_only(f):
 @app.route('/')
 @customer_only
 def home_page():
-
     destinations = db.get_all_destinations()
     return render_template('home_page.html', destinations=destinations, passengers=1)
 
-# 2. נתיב חדש: ביצוע החיפוש והצגת התוצאות
 @app.route('/search-flights', methods=['GET'])
 @customer_only
 def search_flights():
@@ -38,10 +36,7 @@ def search_flights():
     return_date = request.args.get('return_date')
     trip_type = request.args.get('trip_type')
 
-    # NEW: Get passengers count
     passengers = request.args.get('passengers', 1)
-
-    # שמירת הקשר החיפוש ב-Session
     session['trip_context'] = {
         'trip_type': trip_type,
         'origin': origin,
