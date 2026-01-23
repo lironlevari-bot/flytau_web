@@ -79,8 +79,7 @@ def search_flights():
                            return_date=return_date,
                            passengers=passengers)
 
-
-# 3. נתיב חדש: עיבוד הבחירה (כשהמשתמש לוחץ "המשך" מדף התוצאות)
+"""Validates and saves the customer's selected flight identifiers into the session context before redirecting to the seat selection process"""
 @app.route('/save-flight-selection', methods=['POST'])
 @customer_only
 def save_flight_selection():
@@ -90,12 +89,8 @@ def save_flight_selection():
 
     outbound_id = request.form.get('outbound_flight')
     return_id = request.form.get('return_flight')
-
-    # שמירת הטיסה בהלוך
     if outbound_id:
         context['selected_flights']['outbound_id'] = int(outbound_id)
-
-    # שמירת הטיסה בחזור (אם צריך)
     if context['trip_type'] == 'round':
         if not return_id:
             flash("Please select both outbound and return flights.", "error")
@@ -103,14 +98,10 @@ def save_flight_selection():
         context['selected_flights']['return_id'] = int(return_id)
 
     session['trip_context'] = context
-
-    # מעבר ישיר לבחירת מושבים
     return redirect(url_for('select_seats_page'))
 
 
 """Manages the flight selection state, updating the session with outbound/return choices and directing the user flow accordingly"""
-
-
 @app.route('/select-flight/<int:flight_id>')
 def select_flight(flight_id):
     context = session.get('trip_context')
@@ -135,8 +126,6 @@ def select_flight(flight_id):
 
 
 """Determines which flight's seat map to display based on the current booking progress (outbound vs return)"""
-
-
 @app.route("/select-seats", methods=["GET"])
 @customer_only
 def select_seats_page():
@@ -144,40 +133,28 @@ def select_seats_page():
     context = session.get('trip_context')
     if not context:
         return redirect(url_for('home_page'))
-
-    # Logic: Determine which flight to show
-    # Step 1: Check Outbound
     flight_id_to_show = context['selected_flights'].get('outbound_id')
     current_phase_view = "Outbound"
-
-    # Step 2: If outbound seats are already selected, check if we need Return
     if 'outbound_seats' in context:
         if context['trip_type'] == 'round':
             flight_id_to_show = context['selected_flights'].get('return_id')
             current_phase_view = "Return"
-
-            # If return seats are also selected, we shouldn't be here -> go to details
             if 'return_seats' in context:
                 return redirect(url_for('passenger_details_page'))
 
     if not flight_id_to_show:
         return redirect(url_for('home_page'))
-
-    # Retrieve Data for the specific flight
     raw_flight = db.get_flight_data(flight_id=flight_id_to_show)
     if not raw_flight:
         return redirect(url_for('home_page'))
 
     flight_view = prepare_flights_for_view(raw_flight)[0]
-    # השינוי: קריאה לפקטורי במודל במקום ב-utils
     plane = Plane.get_by_flight_id(flight_id_to_show)
     occupied_map = map_occupied_seats(db.get_occupied_seats(flight_id_to_show))
     seats_prices = db.get_flight_prices(flight_id_to_show)
     formatted_prices = {k: _format_price(v) for k, v in seats_prices.items()}
 
     passengers_count = int(context.get('passengers', 1))
-
-    # We pass 'current_phase_view' to the HTML so the user knows which flight is displayed
     return render_template("select_seats.html",
                            flight=flight_view,
                            plane=plane,
@@ -189,8 +166,6 @@ def select_seats_page():
 
 
 """Validates seat selection and manages the flow between outbound seats, return seats, and passenger details"""
-
-
 @app.route("/process-booking", methods=["POST"])
 @customer_only
 def process_booking():
@@ -200,10 +175,7 @@ def process_booking():
 
     flight_id = request.form.get("flight_id")
     selected_seats = request.form.getlist("seats")
-
-    # Validation for exact number of seats
     required_passengers = int(context.get('passengers', 1))
-
     if not selected_seats:
         flash("Please select at least one seat.", "error")
         return redirect(url_for('select_seats_page'))
@@ -238,44 +210,39 @@ def process_booking():
 
     return redirect(url_for('passenger_details_page'))
 
-
 """Prepares the passenger details interface by calculating total costs for all flights (outbound & return) and retrieving user profile data"""
-
-
 @app.route("/passenger-details", methods=["GET"])
 @customer_only
 def passenger_details_page():
-
     context = session.get('trip_context')
     if not context:
         return redirect(url_for('home_page'))
-
     outbound_id = context['selected_flights'].get('outbound_id')
     return_id = context['selected_flights'].get('return_id')
-
     raw_outbound = db.get_flight_data(flight_id=outbound_id)
-    if not raw_outbound: return redirect(url_for('home_page'))
+    if not raw_outbound:
+        return redirect(url_for('home_page'))
     outbound_flight = prepare_flights_for_view(raw_outbound)[0]
-
     total_price = 0
     seats_list = []
 
-    def add_seats_to_summary(flight_id, seats_arr, label):
-        nonlocal total_price
-        prices = db.get_flight_prices(flight_id)
-        prices_norm = {k.strip().lower(): v for k, v in prices.items()}
+ """Processes selected seats for a flight segment to calculate cumulative pricing and generate formatted seat records for the booking summary"""
+ def add_seats_to_summary(flight_id, seats_arr, label):
+    nonlocal total_price
+    prices = db.get_flight_prices(flight_id)
+    prices_norm = {k.strip().lower(): v for k, v in prices.items()}
 
-        for s in seats_arr:
-            parts = s.split('-')
-            c_type = parts[0]
-            price = prices_norm.get(c_type.strip().lower(), 0)
+    for s in seats_arr:
+        parts = s.split('-')
+        c_type = parts[0]
+        price = prices_norm.get(c_type.strip().lower(), 0)
 
-            total_price += price
-            seats_list.append({
-                'seat_code': f"{parts[1]}{parts[2]} ({label})",
-                'class': c_type.capitalize(),
-                'price': price
-            })
+        total_price += price
+        seats_list.append({
+            'seat_code': f"{parts[1]}{parts[2]} ({label})",
+            'class': c_type.capitalize(),
+            'price': price
+        })
 
     if 'outbound_seats' in context:
         add_seats_to_summary(outbound_id, context['outbound_seats'], "Outbound")
@@ -284,8 +251,6 @@ def passenger_details_page():
         add_seats_to_summary(return_id, context['return_seats'], "Return")
 
     num_passengers = int(context.get('passengers', 1))
-
-    # LAZY LOGIC: We show max 2 forms
     forms_to_show = 2 if num_passengers > 2 else num_passengers
 
     user_details = {}
@@ -297,12 +262,10 @@ def passenger_details_page():
                            seats_list=seats_list,
                            total_price=total_price,
                            total_seats=num_passengers,
-                           num_forms=forms_to_show,  # Controls how many forms rendered
+                           num_forms=forms_to_show,
                            user=user_details)
 
-
 """Aggregates passenger details with selected seats for both outbound and return flights, calculates final price, and prepares the session for payment"""
-
 @app.route("/save-passengers", methods=["POST"])
 @customer_only
 def save_passengers():
@@ -310,46 +273,32 @@ def save_passengers():
     if not context:
         return redirect(url_for('home_page'))
 
-    # הגדרות בסיסיות
     num_passengers = int(context.get('passengers', 1))
     outbound_id = context['selected_flights']['outbound_id']
     return_id = context['selected_flights'].get('return_id')
-
-    # שליפת מחירי הטיסות (הלוך וחזור אם קיים)
     out_prices = Flight.get_normalized_prices(outbound_id)
     ret_prices = Flight.get_normalized_prices(return_id) if return_id else {}
 
-    # שמירת פרטי הנוסע הראשון כבסיס לנוסעים האוטומטיים
     p1_first = request.form.get('first_name_1', '')
     p1_last = request.form.get('last_name_1', '')
     p1_passport = request.form.get('passport_1', '').upper()
 
     final_passengers_list = []
     total_trip_price = 0
-
-    # מעבר על כל הנוסעים (אמיתיים ואוטומטיים)
     for i in range(1, num_passengers + 1):
-
-        # 1. חילוץ פרטים אישיים
         if i <= 2:
-            # נוסעים 1 ו-2: פרטים מהטופס
             f_name = request.form.get(f'first_name_{i}')
             l_name = request.form.get(f'last_name_{i}')
             raw_passport = request.form.get(f'passport_{i}')
             passport = raw_passport.upper() if raw_passport else ""
         else:
-            # נוסע 3 ומעלה: יצירה אוטומטית לפי נוסע 1
             f_name = f"{p1_first}*"
             l_name = f"{p1_last}*"
             passport = f"{p1_passport}_G{i}"
 
-        # פרטי קשר נאספים רק עבור הנוסע הראשון (איש הקשר)
         phone = request.form.getlist('phone_numbers') if i == 1 else []
         email = request.form.get('email_1') if i == 1 else None
-
         current_tickets = []
-
-        # 2. בניית כרטיס הלוך (Outbound)
         seat_out_str = context['outbound_seats'][i - 1]
         parts_out = seat_out_str.split('-')
         class_out = parts_out[0]
@@ -366,15 +315,12 @@ def save_passengers():
             'price': price_out
         })
 
-        # 3. בניית כרטיס חזור (Return) - אם קיים
         if return_id and 'return_seats' in context:
             seat_ret_str = context['return_seats'][i - 1]
             parts_ret = seat_ret_str.split('-')
             class_ret = parts_ret[0]
             price_ret = ret_prices.get(class_ret.lower(), 0)
-
             total_trip_price += price_ret
-
             current_tickets.append({
                 'flight_id': return_id,
                 'seat_str': seat_ret_str,
@@ -384,7 +330,6 @@ def save_passengers():
                 'price': price_ret
             })
 
-        # 4. הוספת אובייקט הנוסע המלא לרשימה
         final_passengers_list.append({
             'first_name': f_name,
             'last_name': l_name,
@@ -394,7 +339,6 @@ def save_passengers():
             'tickets': current_tickets
         })
 
-    # שמירה ל-Session בתוך אובייקט ה-Checkout
     session['checkout_data'] = {
         'passengers': final_passengers_list,
         'total_price': total_trip_price,
@@ -406,16 +350,12 @@ def save_passengers():
 
 
 """Displays the final booking summary, fetching details for all flights involved (outbound and return) to present a complete itinerary before payment"""
-
-
 @app.route("/booking-summary", methods=["GET"])
 @customer_only
 def booking_summery_page():
     checkout_data = session.get('checkout_data')
     if not checkout_data:
         return redirect(url_for('home_page'))
-
-    # Retrieve flight details for display (we only saved IDs in session, now we need the full info)
     flights_info = []
     for fid in checkout_data['flight_ids']:
         raw_flight = db.get_flight_data(flight_id=fid)
@@ -428,16 +368,12 @@ def booking_summery_page():
 
 
 """Finalizes the booking transaction for both One-Way and Round-Trip, identifying the user type and committing records for each flight leg"""
-
-
 @app.route("/booking-payment", methods=["POST"])
 @customer_only
 def booking_payment():
     checkout_data = session.get('checkout_data')
     if not checkout_data:
         return redirect(url_for('home_page'))
-
-    # זיהוי סוג המשתמש (רשום או אורח)
     if session.get('role') == 'customer':
         user_email = session.get('email')
         is_registered = True
@@ -448,8 +384,7 @@ def booking_payment():
     bookings_to_process = Booking.prepare_checkout_data(checkout_data)
 
     all_success = True
-    created_booking_ids = []  # רשימה לאיסוף כל מספרי ההזמנה
-
+    created_booking_ids = [] 
     for booking in bookings_to_process:
         success, booking_id = db.create_new_booking(
             user_email,
@@ -463,20 +398,16 @@ def booking_payment():
             created_booking_ids.append(str(booking_id))
         else:
             all_success = False
-
     if all_success:
         session.pop('trip_context', None)
         session.pop('checkout_data', None)
-
-        # מעבר לעמוד אישור עם רשימת המזהים מופרדת בפסיק
         ids_str = ",".join(created_booking_ids)
         return redirect(url_for('booking_confirmation_page', booking_ids=ids_str, email=user_email))
     else:
         flash("There was an error processing part of your booking.", "error")
         return redirect(url_for('home_page'))
 
-
-# עדכון הראוט של עמוד האישור לקבלת booking_ids (מחרוזת) במקום booking_id (מספר)
+"""Renders the final confirmation page with booking IDs and user email"""
 @app.route("/booking-confirmation/<string:booking_ids>")
 def booking_confirmation_page(booking_ids):
     email = request.args.get('email', '')
@@ -485,8 +416,6 @@ def booking_confirmation_page(booking_ids):
 # --- Section 2: User Authentication ---
 
 """Manages customer authentication by verifying credentials and initializing a secure user session to enable personalized access"""
-
-
 @app.route('/login', methods=['GET', 'POST'])
 def register_login_page():
     email = None
@@ -500,12 +429,10 @@ def register_login_page():
             session['role'] = 'customer'
             session['email'] = user.email
 
-            # --- לוגיקת התראת ביטולים חדשה ---
             c_count = db.get_system_cancellations_count(user.email)
             if c_count > 0:
-                # שימוש בסטטוס "danger" כדי שההודעה תופיע באדום בולט
                 flash(
-                    f"⚠️ Important Notice: {c_count} of your scheduled flights have been cancelled by the system. Please review your bookings.",
+                    f"Important Notice: {c_count} of your scheduled flights have been cancelled by the system. Please review your bookings.",
                     "danger")
             # ---------------------------------
 
@@ -514,8 +441,6 @@ def register_login_page():
     return render_template('register_login.html', email=email)
 
 """Manages new customer onboarding by processing registration data and immediately initializing a secure session upon successful account creation"""
-
-
 @app.route('/register', methods=['GET', 'POST'])
 @customer_only
 def create_account_page():
@@ -538,14 +463,10 @@ def create_account_page():
             session['email'] = f.get('email')
             flash(f"Registration successful! Welcome to FlyTAU, {f.get('first_name')}.", "success")
             return redirect(url_for('home_page'))
-
         return render_template('create_account.html', error=message, **f)
     return render_template('create_account.html')
 
-
 """Authenticates managers and initializes administrative sessions with elevated access rights"""
-
-
 @app.route('/manager-login', methods=['GET', 'POST'])
 def manager_login_page():
     if request.method == 'POST':
@@ -560,8 +481,6 @@ def manager_login_page():
 
 
 """Terminates the current user session and clears all stored authentication data before redirecting to the landing page"""
-
-
 @app.route('/logout')
 def logout():
     session.clear()
@@ -571,8 +490,6 @@ def logout():
 # --- Section 3: Customer Actions ---
 
 """Retrieves and displays categorized booking history for both registered members and guest users"""
-
-
 @app.route('/my-bookings', methods=['GET', 'POST'])
 @customer_only
 def view_bookings():
@@ -609,10 +526,7 @@ def view_bookings():
 
     return render_template('search_bookings.html')
 
-
 """Handles the cancellation of an existing booking and provides a status update to the customer"""
-
-
 @app.route("/cancel-booking", methods=["POST"])
 def cancel_booking():
     booking_id = request.form.get('id_booking')
@@ -626,16 +540,9 @@ def cancel_booking():
 
     return redirect(url_for('view_bookings'))
 
-
 # --- Section 4: Management ---
 
 """Displays the administrative dashboard with real-time flight and route data for authorized managers"""
-
-# --- Section 4: Management ---
-
-"""Displays the administrative dashboard with real-time flight and route data for authorized managers"""
-
-
 @app.route('/manager/dashboard')
 def manager_dashboard():
     if session.get('role') != 'manager':
@@ -644,33 +551,26 @@ def manager_dashboard():
     flights, routes = Manager.get_dashboard_data()
     return render_template('manager_dashboard.html', flights=flights, form_data={'routes': routes})
 
-
 """Provides a secure API endpoint for real-time validation of aircraft and crew availability"""
-
-
 @app.route("/api/check_availability", methods=['POST'])
 def check_availability_api():
     if session.get("role") != "manager":
         return jsonify({"can_proceed": False, "error_msg": "Unauthorized"}), 403
-
     data = request.get_json()
     if not data or not data.get('route_id') or not data.get('dept_time'):
         return jsonify({"can_proceed": False, "error_msg": "Missing data"}), 400
-
     response = Manager.validate_resources(data['dept_time'], data['route_id'])
-
     if not response:
         return jsonify({"can_proceed": False, "error_msg": "Resource calculation error"}), 200
     return jsonify(response)
 
-
+"""Handles new flight creation for the management dashboard"""
 @app.route("/manager/add_flight", methods=['POST'])
 def add_flight():
     if session.get("role") != "manager":
         return redirect(url_for('manager_login_page'))
 
     manager_id = session.get('user_id')
-
     route_id = request.form.get('id_route')
     plane_id = request.form.get('id_plane')
     dept_time = request.form.get('departure_time')
@@ -683,7 +583,6 @@ def add_flight():
         route_id, plane_id, dept_time, pilots, attendants, manager_id,
         price_economy, price_business
     )
-
     if success:
         flash("Flight created successfully!", "success")
     else:
@@ -693,8 +592,6 @@ def add_flight():
 
 
 """Schedules a new flight by committing assigned resources and pricing data to the database"""
-
-
 @app.route("/manager/cancel_flight", methods=["POST"])
 def manager_cancel_flight_route():
     if session.get("role") != "manager":
@@ -713,8 +610,6 @@ def manager_cancel_flight_route():
 
 
 """Processes comprehensive flight cancellations and updates all related booking statuses in the system"""
-
-
 @app.route('/manager/resources')
 def manager_resources():
     if session.get('role') != 'manager':
@@ -727,10 +622,7 @@ def manager_resources():
 
     if edit_id and edit_type:
         item_to_edit = Manager.get_single_resource(edit_type, edit_id)
-
     add_type = request.args.get('add_type')
-
-    # שימי לב: אנחנו מפנים ל-manager_resources.html החדש
     return render_template('manager_resources.html',
                            pilots=resources['pilots'],
                            attendants=resources['attendants'],
@@ -739,66 +631,47 @@ def manager_resources():
                            edit_type=edit_type,
                            add_type=add_type)
 
-
+"""Renders the management reports page by calculating filtered date ranges and retrieving performance KPIs and operational insights"""
 @app.route('/manager/reports')
 def manager_reports():
     if session.get('role') != 'manager':
         return redirect(url_for('manager_login_page'))
-
-    # ברירת המחדל: חודש אחרון
     filter_type = request.args.get('filter', '1m')
-
-    # חישוב התאריכים להיום ואחורה
     end_date_obj = datetime.now()
-
     if filter_type == '6m':
-        start_date_obj = end_date_obj - timedelta(days=180)  # חצי שנה
+        start_date_obj = end_date_obj - timedelta(days=180)
     elif filter_type == '3m':
-        start_date_obj = end_date_obj - timedelta(days=90)  # 3 חודשים
+        start_date_obj = end_date_obj - timedelta(days=90)
     else:  # '1m' or default
-        start_date_obj = end_date_obj - timedelta(days=30)  # חודש אחרון
-        filter_type = '1m'  # Force explicit value for template
-
-    # המרת התאריכים לפורמט שהדאטה-בייס מבין (מחרוזת)
+        start_date_obj = end_date_obj - timedelta(days=30)
+        filter_type = '1m'
     start_date = start_date_obj.strftime('%Y-%m-%d')
     end_date = end_date_obj.strftime('%Y-%m-%d')
-
-    # שליפת הנתונים עם התאריכים שחושבו
     kpi_stats = db.get_kpi_stats(start_date, end_date)
     insights = db.get_operational_insights(start_date, end_date)
-
     return render_template('manager_reports.html',
                            stats=kpi_stats,
                            insights=insights,
                            current_filter=filter_type)
 
 """Processes form data to add or update pilots, attendants, and aircraft records in the system"""
-
-
 @app.route('/manager/save_resource', methods=['POST'])
 def save_resource():
     if 'user_id' not in session or session.get('role') != 'manager':
         return redirect('/')
-
     resource_type = request.form.get('resource_type')
     mode = request.form.get('mode')
-
     print(f"--- Action: {mode} {resource_type} ---")
-
     success = False
     if mode == 'add':
         success = Manager.add_new_resource(resource_type, request.form)
     elif mode == 'edit':
         success = Manager.update_existing_resource(resource_type, request.form)
-
     if success:
         flash(f"{resource_type.capitalize()} saved successfully!", "success")
     else:
         flash("Error saving resource. Check ID or duplicates.", "error")
-
-    # מפנה חזרה ל-manager_resources במקום manage_aircraft
     return redirect(url_for('manager_resources'))
-
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
