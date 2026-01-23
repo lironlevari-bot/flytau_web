@@ -7,7 +7,7 @@ Enforces passenger-count limits and manages seat selection states using dynamic 
 
 {% block content %}
 <div class="container">
-
+{# Adjusts the step numbering and visibility based on the trip type stored in the session context #}
     <div class="booking-steps">
         <div class="step-item {% if phase_title == 'Outbound' %}active{% endif %}">
             <span class="step-dot">1</span> Outbound Seat
@@ -144,14 +144,13 @@ Enforces passenger-count limits and manages seat selection states using dynamic 
             </div>
 
             {% for r in range(bus_rows_count + 1, bus_rows_count + eco_rows + 1) %}
-            {# חישוב מספר השורה האמיתי בבסיס הנתונים עבור מחלקת תיירים #}
+{# Calculates the actual database row index by subtracting the business cabin offset #}
             {% set db_row = r - bus_rows_count %}
             <div class="seats-row">
                 <div class="row-number">{{ r }}</div>
                 <div class="seats-cluster">
                     {% for c in range(eco_cols) %}
                         {% set letter = col_letters[c] %}
-                        {# בדיקת תפוסה לפי השורה ב-DB #}
                         {% set is_taken = (db_row, letter) in occupied['Economy'] %}
 
                         <div class="seat-wrapper" style="{% if c == 3 or c == 6 %}margin-left: 30px;{% endif %}">
@@ -210,7 +209,7 @@ Enforces passenger-count limits and manages seat selection states using dynamic 
         const btn = document.getElementById('btn-continue');
 
         counterEl.innerText = count;
-
+// Enforces selection limits by disabling remaining checkboxes once the passenger quota is met
         checkboxes.forEach(cb => {
             if (!cb.checked && !cb.disabled && count >= MAX_SEATS) {
                 cb.dataset.locked = "true";
@@ -220,7 +219,7 @@ Enforces passenger-count limits and manages seat selection states using dynamic 
                 delete cb.dataset.locked;
             }
         });
-
+// Updates the submission button state and visual feedback based on the selection completion
         if (count === MAX_SEATS) {
             btn.disabled = false;
             btn.style.backgroundColor = "#1a2a6c";
