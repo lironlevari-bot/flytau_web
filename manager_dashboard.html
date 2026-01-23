@@ -1,8 +1,10 @@
+{# Orchestrates flight operations through a multi-step wizard that validates aircraft availability and crew requirements in real-time. #}
+{# Features a centralized monitoring dashboard for managing existing flight schedules with advanced filtering and secure cancellation workflows. #}
+
 {% extends "admin_base.html" %}
-
 {% block title %}Flights Operation - FlyTau{% endblock %}
-
 {% block extra_head %}
+
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 {% endblock %}
@@ -262,7 +264,7 @@
         });
     });
 
-    // --- Table Filtering & Sorting ---
+// Implements client-side table sorting and multi-column filtering to enable efficient operational monitoring of scheduled flights.
     function filterTable() {
         var table = document.getElementById("flightsTable");
         var tr = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
@@ -348,6 +350,8 @@
         updateProgress(stepNumber);
     }
 
+    // Asynchronously validates route and schedule availability via the backend API.
+// Populates available aircraft and crew lists based on real-time resource constraints.
     async function checkAvailabilityAndNext() {
         const routeId = tsRoute.getValue();
         const deptTime = document.getElementById('deptTime').value;
@@ -414,7 +418,8 @@
             nextBtn.innerText = "Next: Find Planes ➝";
         }
     }
-
+// Dynamically generates interactive crew selection cards with visual indicators for qualifications and scheduling warnings.
+// Handles individual selection states and triggers cross-validation for pilot and attendant quotas.
     function createCrewList(containerId, inputName, crewList) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
