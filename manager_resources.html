@@ -44,7 +44,8 @@ Features a tabbed interface with dynamic seat configuration logic for various ai
     <div class="admin-header" style="margin-bottom: 20px;">
         <h1 style="font-family: 'Oswald'; margin: 0;">Resources & Crew Management</h1>
     </div>
-
+    
+{# Dynamically renders the resource creation or modification form based on the selected entity type (Aircraft, Pilot, or Attendant) #}
     {% if item_to_edit or add_type %}
     <div class="wizard-card" style="margin-bottom: 40px; border: 2px solid #2b6cb0; padding: 25px; border-left: 5px solid #2b6cb0;">
         <h3 style="font-family: 'Oswald'; color: #2b6cb0; margin-top: 0;">
@@ -233,7 +234,7 @@ Features a tabbed interface with dynamic seat configuration logic for various ai
 
 {% block scripts %}
 <script>
-    // Tab Switching Logic
+// Manages administrative view states and ensures persistent tab selection using browser localStorage across sessions
     function switchTab(tabName) {
         document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
@@ -252,7 +253,6 @@ Features a tabbed interface with dynamic seat configuration logic for various ai
         const savedTab = localStorage.getItem('activeAdminTab');
         if(savedTab) { switchTab(savedTab); }
 
-        // הגדרת לוחות השנה בפורמט Airbnb
         const commonConfig = {
             dateFormat: "Y-m-d",
             altInput: true,
@@ -270,7 +270,7 @@ Features a tabbed interface with dynamic seat configuration logic for various ai
         }
     });
 
-    // Size Select Logic
+// Toggles business class configuration fields and requirements based on aircraft size to ensure data integrity
     const sizeSelect = document.getElementById('size-select');
     if (sizeSelect) {
         sizeSelect.addEventListener('change', function() {
