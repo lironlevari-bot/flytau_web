@@ -56,7 +56,7 @@
                     <select name="id_plane" id="planeSelect" onchange="handlePlaneSelection()">
                         <option value="">-- Choose Plane --</option>
                     </select>
-                    <div id="plane-error" style="color: #c53030; display: none; margin-top: 10px; font-weight:bold;">❌ No planes available.</div>
+                    <div id="plane-error" style="color: #c53030; display: none; margin-top: 10px; font-weight:bold;">No planes available.</div>
                     <div class="wizard-actions">
                         <button type="button" class="btn-back" onclick="showStep(1)">← Back</button>
                         <button type="button" class="btn-next" id="btn-to-step3" disabled onclick="showStep(3)">Next: Pricing ➝</button>
@@ -555,7 +555,7 @@
             finishBtn.disabled = true;
             finishBtn.style.backgroundColor = "#cbd5e0";
         } else {
-            errorDiv.innerText = "✅ Crew selection valid";
+            errorDiv.innerText = "Crew selection valid";
             errorDiv.style.color = "#2f855a";
             finishBtn.disabled = false;
             finishBtn.style.backgroundColor = "#2f855a";
