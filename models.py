@@ -18,9 +18,9 @@ class Flight:
         else:
             raise ValueError(f"Flight ID {flight_id} not found.")
 
-    """Searches for available flights based on the specified date and route, formatting the raw database results for the application's view"""
     @staticmethod
     def search(date, origin, destination):
+        """Searches for available flights based on the specified date and route, formatting the raw database results for the application's view"""
         raw_flights = db.get_flight_data(date_str=date, origin=origin, destination=destination)
         return prepare_flights_for_view(raw_flights)
 
@@ -28,7 +28,6 @@ class Flight:
     def get_normalized_prices(flight_id):
         """Helper to fetch and normalize prices for a flight (used in save_passengers)"""
         prices = db.get_flight_prices(flight_id)
-        # מחזיר מילון עם מפתחות באותיות קטנות וללא רווחים
         return {k.strip().lower(): v for k, v in prices.items()}
 
 """Represents an aircraft entity, storing manufacturer details and providing methods to retrieve seat-map dimensions for specific cabin classes"""
@@ -50,7 +49,6 @@ class Plane:
 
     @staticmethod
     def get_by_flight_id(flight_id):
-        """Factory: יוצר אובייקט מטוס עם המימדים הנכונים (הועבר מ-utils)"""
         plane_details = db.get_plane_details_for_seatmap(flight_id)
         if not plane_details:
             return None
@@ -74,7 +72,7 @@ class Plane:
                 raise ValueError("Small plane must have Economy dimensions in classes table.")
             return SmallPlane(plane_details['id_plane'], plane_details['manufacturer'],
                               plane_details['purchase_date'], eco['num_rows'], eco['num_cols'])
-        else:  # Large
+        else:
             if not eco or not bus:
                 raise ValueError("Big plane must have BOTH Economy and Business dimensions in classes table.")
             return BigPlane(plane_details['id_plane'], plane_details['manufacturer'],
@@ -280,7 +278,7 @@ class Booking:
 
     @staticmethod
     def prepare_checkout_data(checkout_data):
-        """מכין את הנתונים לפיצול להזמנות נפרדות (הלוך/חזור)"""
+        """Prepares the data for splitting into separate outbound and return bookings"""
         flight_ids = checkout_data['flight_ids']
         total_price = checkout_data['total_price']
         flight_count = len(flight_ids)
@@ -291,7 +289,6 @@ class Booking:
         for flight_id in flight_ids:
             passengers_for_db = []
             for p in checkout_data['passengers']:
-                # מציאת הכרטיס ששייך לטיסה הנוכחית
                 ticket = next((t for t in p['tickets'] if str(t['flight_id']) == str(flight_id)), None)
                 if ticket:
                     passengers_for_db.append({
@@ -309,7 +306,6 @@ class Booking:
                 'price': price_per_booking,
                 'passengers': passengers_for_db
             })
-
         return prepared_bookings
 
 # --- Section 4: Management ---
@@ -331,6 +327,7 @@ class Manager(User):
     def cancel_flight(flight_id):
         return db.cancel_flight_full_logic(flight_id)
 
+        """Ensures operational readiness by verifying that aircraft and crew requirements are met based on flight duration and safety standards"""
     @staticmethod
     def validate_resources(dept_time, route_id):
         result = db.get_available_resources(dept_time, route_id)
@@ -387,7 +384,7 @@ class Manager(User):
     """Finalizes the flight scheduling process by committing the selected route, aircraft, and assigned crew members to the database while establishing the pricing structure for all cabin classes"""
     @staticmethod
     def create_flight(route_id, plane_id, departure_time, pilots_list, attendants_list,
-                      manager_id, price_economy, price_business):  # <--- הוספנו פרמטרים
+                      manager_id, price_economy, price_business):
         return db.add_new_flight(
             route_id, plane_id, departure_time, pilots_list, attendants_list, manager_id,
             price_economy, price_business
