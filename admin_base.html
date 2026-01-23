@@ -12,21 +12,21 @@
                 <li>
                     <a href="{{ url_for('manager_dashboard') }}"
                        class="sidebar-link {% if request.endpoint == 'manager_dashboard' %}active{% endif %}">
-                       ✈ Flights Operation
+                       Flights Operation
                     </a>
                 </li>
 
                 <li>
                     <a href="{{ url_for('manager_resources') }}"
                        class="sidebar-link {% if request.endpoint == 'manager_resources' %}active{% endif %}">
-                       🛠 Resources & Crew
+                       Resources & Crew
                     </a>
                 </li>
 
                 <li>
                     <a href="{{ url_for('manager_reports') }}"
                        class="sidebar-link {% if request.endpoint == 'manager_reports' %}active{% endif %}">
-                       📊 Executive Reports
+                       Executive Reports
                     </a>
                 </li>
 
@@ -60,4 +60,5 @@
         {% block admin_content %}{% endblock %}
     </main>
 </div>
+
 {% endblock %}
