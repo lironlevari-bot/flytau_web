@@ -1,7 +1,8 @@
+<!-- Provides the main landing page with a dynamic flight search engine and an interactive destination exploration grid.
+Manages role-based navigation and ensures search integrity through client-side validation and integrated date-picking support -->
+
 {% extends "base.html" %}
-
 {% block title %}FlyTAU - Home{% endblock %}
-
 {% block extra_head %}
 {% endblock %}
 
@@ -30,6 +31,7 @@
               </div>
               <div class="welcome-text">Hi, {{ session.get('first_name', 'Traveler') }}</div>
           </div>
+        {# Dynamically renders navigation links based on the user's session role to enforce access control and personalization #}
           <div class="nav-links">
             {% if 'role' not in session %}
               {# Guest View #}
@@ -84,7 +86,7 @@
       </div>
 
       <div class="search-form-main-row">
-
+{# Populates a dynamic search suggestion list from available airport destinations retrieved from the database #}
           <div class="search-field">
             <label>From</label>
             <input type="text" id="origin" name="origin" placeholder="Origin" list="destinations_list"
@@ -203,7 +205,7 @@
             minDate: "today",
             onChange: (sd, ds) => updateLabel(ds, "return-label")
         });
-
+    // Initializes interactive date pickers and enforces logical constraints between departure and return dates
         flatpickr('input[name="date"]', {
             dateFormat: "Y-m-d",
             minDate: "today",
@@ -223,6 +225,7 @@
         toggleTripType();
     });
 
+    // Performs real-time validation to ensure the entered location matches supported airline destinations
     function checkLocation(el) {
         const list = Array.from(document.getElementById('destinations_list').options).map(o => o.value.toLowerCase());
         const err = document.getElementById('error-' + el.id);
