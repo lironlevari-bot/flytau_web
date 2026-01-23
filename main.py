@@ -9,6 +9,7 @@ app = Flask(__name__)
 app.secret_key = 'flytau_secret_key'
 db = Database()
 
+"""A decorator that restricts access to customer-specific functions, redirecting users with a 'manager' role to the management dashboard to enforce operational separation policies"""
 def customer_only(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -20,12 +21,14 @@ def customer_only(f):
 
 # --- Section 1: Booking Lifecycle ---
 
+"""Renders the main landing page by retrieving all available flight destinations from the database to populate the customer search interface"""
 @app.route('/')
 @customer_only
 def home_page():
     destinations = db.get_all_destinations()
     return render_template('home_page.html', destinations=destinations, passengers=1)
 
+"""Processes flight search queries by managing trip context in the session and retrieving available outbound and return flights, including alternative date suggestions when requested flights are unavailable"""
 @app.route('/search-flights', methods=['GET'])
 @customer_only
 def search_flights():
@@ -44,10 +47,9 @@ def search_flights():
         'outbound_date': date,
         'return_date': return_date,
         'passengers': passengers,
-        'selected_flights': {}  # כאן נשמור את הבחירות בהמשך
+        'selected_flights': {}
     }
 
-    # חיפוש טיסות הלוך
     raw_outbound = db.get_flight_data(date_str=date, origin=origin, destination=destination)
     outbound_flights = prepare_flights_for_view(raw_outbound)
 
@@ -55,7 +57,6 @@ def search_flights():
     if not outbound_flights:
         suggested_outbound = db.get_nearest_flight_date(origin, destination, date)
 
-    # חיפוש טיסות חזור (רק אם זה הלוך-חזור)
     return_flights = []
     suggested_return = None
 
@@ -66,7 +67,6 @@ def search_flights():
         if not return_flights:
             suggested_return = db.get_nearest_flight_date(destination, origin, return_date, after=True)
 
-    # רינדור דף התוצאות החדש
     return render_template('flight_results.html',
                            outbound_flights=outbound_flights,
                            return_flights=return_flights,
