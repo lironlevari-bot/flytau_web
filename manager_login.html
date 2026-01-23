@@ -1,4 +1,5 @@
-<!--Manager login page -->
+<!-- Provides a secure authentication portal for authorized personnel to access administrative management modules.
+Implements worker-based credential verification with restricted access enforcement and integrated security features -->
 
 {% extends "base.html" %}
 
@@ -15,12 +16,14 @@
     </div>
 
     <h2 class="admin-title">FlyTAU Admin</h2>
+     {# Enforces clear visual distinction and security warnings for the administrative entry point #}
     <p class="admin-subtitle">RESTRICTED ACCESS • AUTHORIZED PERSONNEL ONLY</p>
 
     <form method="post" action="{{ url_for('manager_login_page') }}" class="styled-form">
 
         <div class="input-group">
             <label>Worker ID</label>
+          {# Utilizes internal company identifiers (Worker ID) for administrative authentication #}
             <input type="text" name="id_worker" required value="{{ id_worker or '' }}" placeholder="ID">
         </div>
 
