@@ -191,7 +191,6 @@
 <script>
     const MAX_SEATS = {{ passengers }};
 
-    // 5. גלילה אוטומטית לראש סרגל השלבים כשהדף נטען
     window.addEventListener('DOMContentLoaded', (event) => {
         const bookingSteps = document.querySelector('.booking-steps');
         if (bookingSteps) {
@@ -223,7 +222,7 @@
             btn.disabled = false;
             btn.style.backgroundColor = "#1a2a6c";
             btn.style.cursor = "pointer";
-            btn.innerText = "Continue to Passenger Details ➝";
+            btn.innerText = "Continue";
             counterContainer.style.color = "#2f855a";
         } else {
             btn.disabled = true;
