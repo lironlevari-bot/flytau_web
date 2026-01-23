@@ -1,7 +1,8 @@
+<!-- Consolidates flight itineraries and passenger seating details into a final review interface with automated price aggregation.
+Displays legal cancellation policies and facilitates the secure transition to the payment gateway via POST submission. -->
+
 {% extends 'base.html' %}
-
 {% block title %}Booking Summary - FlyTAU{% endblock %}
-
 {% block body_class %}inner-page{% endblock %}
 
 {% block content %}
@@ -11,7 +12,7 @@
         <h2 class="hero-title">Review Your Booking</h2>
     </div>
 
-    {# הצגת נתיב הטיסה המלא כולל קודי נמל תעופה #}
+{# Iterates through all selected flight legs to display comprehensive routing and schedule information #}
     {% for flight in flights %}
     <div class="flight-summary" style="margin-bottom: 20px;">
         <div class="flight-summary-left">
@@ -36,7 +37,7 @@
     <div class="booking-summary-container">
         <h3 class="section-title">Order Summary</h3>
 
-        {# טבלת סיכום ההזמנה - הריווח נשלט על ידי ה-CSS של summary-table #}
+{# Booking summary table - layout and spacing are managed via the summary-table CSS class #}
         <table class="summary-table">
             <thead>
                 <tr>
@@ -60,6 +61,7 @@
                                 <span class="badge badge-info" style="background: #e2e8f0; color: #2d3748; padding: 2px 6px; border-radius: 4px; font-size: 0.85em;">
                                     {{ t.class_type }}
                                 </span>
+                                {# Renders specific seat assignments and class types for each leg of the passenger's journey #}
                                 Seat <strong>{{ t.row }}{{ t.letter }}</strong>
                                 {% if loop.index < p.tickets|length %} <br> {% endif %}
                             </div>
@@ -67,6 +69,7 @@
                     </td>
 
                     <td class="text-right price-col">
+                        {# Calculates the subtotal for each passenger by summing all associated ticket prices (Outbound + Return) #}
                         {% set passenger_total = p.tickets | sum(attribute='price') %}
                         ${{ passenger_total }}
                     </td>
@@ -80,7 +83,7 @@
                 </tr>
             </tfoot>
         </table>
-
+{# Explicitly communicates the 36-hour cancellation window and associated fees to the user prior to payment #}
        <div class="policy-text-alert">
             <strong style="display: block; margin-bottom: 5px;">Cancellation Policy:</strong>
             Cancellations permitted <strong>up to 36 hours</strong> prior to departure, subject to a 5% fee.
