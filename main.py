@@ -226,30 +226,26 @@ def passenger_details_page():
     total_price = 0
     seats_list = []
 
- """Processes selected seats for a flight segment to calculate cumulative pricing and generate formatted seat records for the booking summary"""
- def add_seats_to_summary(flight_id, seats_arr, label):
-    nonlocal total_price
-    prices = db.get_flight_prices(flight_id)
-    prices_norm = {k.strip().lower(): v for k, v in prices.items()}
+    def add_seats_to_summary(flight_id, seats_arr, label):
+        nonlocal total_price
+        prices = db.get_flight_prices(flight_id)
+        prices_norm = {k.strip().lower(): v for k, v in prices.items()}
 
-    for s in seats_arr:
-        parts = s.split('-')
-        c_type = parts[0]
-        price = prices_norm.get(c_type.strip().lower(), 0)
+        for s in seats_arr:
+            parts = s.split('-')
+            c_type = parts[0]
+            price = prices_norm.get(c_type.strip().lower(), 0)
 
-        total_price += price
-        seats_list.append({
-            'seat_code': f"{parts[1]}{parts[2]} ({label})",
-            'class': c_type.capitalize(),
-            'price': price
-        })
-
+            total_price += price
+            seats_list.append({
+                'seat_code': f"{parts[1]}{parts[2]} ({label})",
+                'class': c_type.capitalize(),
+                'price': price
+            })
     if 'outbound_seats' in context:
         add_seats_to_summary(outbound_id, context['outbound_seats'], "Outbound")
-
     if return_id and 'return_seats' in context:
         add_seats_to_summary(return_id, context['return_seats'], "Return")
-
     num_passengers = int(context.get('passengers', 1))
     forms_to_show = 2 if num_passengers > 2 else num_passengers
 
