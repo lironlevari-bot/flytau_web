@@ -16,9 +16,9 @@ class Database:
                     database="flytau",
                     port=3306
                 )
-                print("✅ Connected to 'flytau' database (Singleton)")
+                print("Connected to 'flytau' database (Singleton)")
             except mysql.connector.Error as err:
-                print(f"❌ Connection Error: {err}")
+                print(f"Connection Error: {err}")
                 cls._instance.connection = None
         return cls._instance
 
@@ -57,7 +57,6 @@ class Database:
         params = []
         conditions = []
 
-        # --- תנאים קיימים ---
         if flight_id:
             conditions.append("f.id_flight = %s")
             params.append(flight_id)
@@ -70,16 +69,12 @@ class Database:
         if destination:
             conditions.append("a2.city = %s")
             params.append(destination)
-
-        # --- התיקון הקריטי: סינון טיסות מבוטלות ---
-        # אנו מוסיפים תנאי קבוע שמוודא שהסטטוס אינו Cancelled
         conditions.append("f.flight_status != 'Cancelled'")
 
         if conditions:
             query += " WHERE " + " AND ".join(conditions)
 
         query += " GROUP BY f.id_flight"
-
         cursor.execute(query, params)
         res = cursor.fetchall()
         cursor.close()
@@ -98,7 +93,7 @@ class Database:
             JOIN airports a2 ON r.destination_code = a2.airport_code
             WHERE a1.city = %s AND a2.city = %s 
             AND f.flight_status != 'Cancelled'
-            AND f.departure_time > NOW()   -- <=== חוק ברזל חדש: הטיסה חייבת להיות בעתיד
+            AND f.departure_time > NOW()
             AND DATE(f.departure_time) {operator} %s
             ORDER BY {order_clause} LIMIT 1
         """
@@ -515,7 +510,7 @@ class Database:
         return result
 
     def get_available_resources(self, departure_time_str, route_id):
-        """Verifying availability based on location, credentials, and time overlap with future warning logic"""
+        """Validates aircraft and crew availability by assessing geographic location, scheduling conflicts, and required certifications for a specific flight route and time"""
         cursor = self.connection.cursor(dictionary=True)
         try:
             clean_time_str = departure_time_str.replace('T', ' ')
@@ -533,8 +528,6 @@ class Database:
 
             total_minutes = (h * 60) + m
             is_long_haul = total_minutes > 360
-
-            # שאילתת מטוסים: הוספת בדיקת 'הטיסה הבאה' (Next Flight)
             query_planes = """
                            SELECT p.id_plane,
                                   p.size,
@@ -566,7 +559,6 @@ class Database:
                                    LIMIT 1)                              as next_flight_info
                            FROM planes p \
                            """
-            # שים לב לסדר הפרמטרים: dep_time (מיקום), arr_time (חפיפה התחלה), dep_time (חפיפה סוף), arr_time (טיסה הבאה)
             cursor.execute(query_planes, (dep_time, arr_time, dep_time, arr_time))
             planes_raw = cursor.fetchall()
 
@@ -595,8 +587,6 @@ class Database:
                     'is_valid': (not is_busy) and loc_ok,
                     'reason': reason
                 })
-
-            # שאילתת טייסים: הוספת בדיקת 'הטיסה הבאה'
             query_pilots = """
                            SELECT w.id_worker,
                                   w.first_name,
@@ -655,8 +645,6 @@ class Database:
                     'next_flight_info': w['next_flight_info'],  # השדה החדש
                     'is_valid': (not is_busy) and loc_ok and qual_ok, 'reason': reason
                 })
-
-            # שאילתת דיילים: הוספת בדיקת 'הטיסה הבאה'
             query_attendants = """
                                SELECT w.id_worker,
                                       w.first_name,
@@ -945,8 +933,6 @@ class Database:
         cursor = self.connection.cursor()
 
         try:
-            # 1. Total Revenue: כולל הזמנות מאושרות, שהושלמו, ועמלות ביטול לקוח (5%)
-            # מבוסס על עמודות: total_price, status (Confirmed, Completed, Cancelled_Client)
             query_rev = "SELECT SUM(total_price) FROM bookings WHERE status IN ('Confirmed', 'Completed', 'Cancelled_Client')"
             rev_params = []
             if start_date and end_date:
@@ -957,7 +943,6 @@ class Database:
             res = cursor.fetchone()
             stats['total_revenue'] = float(res[0]) if res and res[0] else 0.0
 
-            # 2. Flight Count: סופר רק טיסות שלא בוטלו ( flight_status != 'Cancelled' )
             query_flights = "SELECT COUNT(*) FROM flights WHERE flight_status != 'Cancelled'"
             flight_params = []
             if start_date and end_date:
@@ -968,7 +953,6 @@ class Database:
             res = cursor.fetchone()
             stats['flight_count'] = int(res[0]) if res else 0
 
-            # 3. New Customers: ספירת לקוחות רשומים בטווח התאריכים (registration_date)
             query_cust = "SELECT COUNT(*) FROM registered_customers"
             cust_params = []
             if start_date and end_date:
@@ -1012,7 +996,6 @@ class Database:
         }
         cursor = self.connection.cursor(dictionary=True)
         try:
-            # --- Query A: Crew Hours (ללא שינוי) ---
             date_filter = ""
             params_crew = []
             if start_date and end_date:
@@ -1058,8 +1041,6 @@ class Database:
             cursor.execute(query_crew, params_crew)
             insights['crew_stats'] = cursor.fetchall()
 
-            # --- Query B: Fleet Utilization (השאילתה המתוקנת שלך) ---
-
             fleet_date_filter = ""
             params_fleet = []
             if start_date and end_date:
@@ -1085,8 +1066,6 @@ class Database:
                 MONTH(f.departure_time) AS 'Month',
                 COUNT(CASE WHEN f.flight_status = 'Completed' THEN 1 END) AS 'Performed_Flights',
                 COUNT(CASE WHEN f.flight_status = 'Cancelled' THEN 1 END) AS 'Cancelled_Flights',
-
-                -- הנוסחה המתוקנת שלך: ספירת ימי פעילות רק לטיסות שהושלמו
                 (COUNT(DISTINCT CASE WHEN f.flight_status = 'Completed' THEN DATE(f.departure_time) END) * 100.0 / 30.0) AS 'Utilization_Rate_Percent', 
 
                 rs.route_pair AS 'Dominant_Route'
