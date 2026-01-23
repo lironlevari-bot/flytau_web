@@ -628,8 +628,8 @@ input:focus {
     background-color: white;
     padding: 20px;
     margin: 20px auto;
-    width: auto;             /* שינוי חשוב: רוחב אוטומטי */
-    min-width: 420px;        /* רוחב מינימלי למראה טוב */
+    width: auto;            
+    min-width: 420px;        
     border-radius: 10px;
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
     display: flex;
@@ -666,13 +666,12 @@ input:focus {
     justify-content: center;
 }
 
-/* --- תיקון הצפיפות --- */
 .seats-cluster {
     display: flex;
     justify-content: center;
-    width: auto;             /* משחררים את הרוחב הקבוע של 320px */
+    width: auto;             
     max-width: 100%;
-    gap: 10px;               /* רווח קבוע בין המושבים */
+    gap: 10px;              
     margin: 0 auto;
 }
 
@@ -688,7 +687,6 @@ input:focus {
     display: none;
 }
 
-/* המעטפת של כל מושב */
 .seat-wrapper {
     position: relative;
     display: flex;
@@ -703,7 +701,7 @@ input:focus {
     cursor: pointer;
     align-items: center;
     justify-content: center;
-    font-size: 11px; /* הקטנתי טיפה את הפונט שייכנס יפה */
+    font-size: 11px; 
     font-weight: bold;
     color: transparent;
     transition: all 0.2s;
@@ -731,7 +729,7 @@ input:focus {
     border-color: #FFC107;
     box-shadow: 0 0 5px #FFD700;
     transform: scale(1.1);
-    color: #333; /* מציג את מספר המושב בבחירה */
+    color: #333; 
 }
 
 .seat-wrapper input[type="checkbox"]:disabled + label {
@@ -1630,7 +1628,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
    Usage: Splits search form into two rows and forces alignment
    ============================================================ */
 
-/* --- Row 1: Header (Trip Type + Passengers) --- */
 .search-form-header {
     width: 100%;
     display: flex;
@@ -1653,7 +1650,7 @@ input:focus { border-color: #2b6cb0; outline: none; }
     padding: 6px 12px;
     border-radius: 20px;
     border: 1px solid #cbd5e0;
-    background-color: #fff; /* Unified background */
+    background-color: #fff; 
     font-weight: 600;
     color: #2d3748;
     cursor: pointer;
@@ -1665,7 +1662,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     outline: none;
 }
 
-/* --- Row 2: Main Inputs (From, To, Dates, Button) --- */
 .search-form-main-row {
     display: flex;
     align-items: flex-end;
@@ -1681,10 +1677,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     justify-content: flex-end;
 }
 
-/* --- Force Perfect Alignment (The "Magic" Fix) --- */
-/* Forces all inputs and buttons to have the exact same height */
-/* --- Force Perfect Alignment (The "Magic" Fix) --- */
-/* Forces all inputs and buttons to have the exact same height */
 .search-form-main-row input[type="text"],
 .search-form-main-row .custom-date-btn,
 .search-form-main-row .btn-search {
@@ -1693,20 +1685,17 @@ input:focus { border-color: #2b6cb0; outline: none; }
     box-sizing: border-box !important;
     border-radius: 8px !important;
     margin: 0 !important;
-    /* Removed display: flex from here as it breaks inputs */
 }
 
-/* Specific styling for the custom date button to keep it as a flex container */
 .search-form-main-row .custom-date-btn {
     display: flex;
     align-items: center;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
-    position: relative; /* Essential for the hidden input overlay */
+    position: relative; 
     cursor: pointer;
 }
 
-/* Ensuring the hidden date input covers the entire button and stays on top */
 .hidden-date {
     position: absolute;
     top: 0;
@@ -1715,7 +1704,7 @@ input:focus { border-color: #2b6cb0; outline: none; }
     height: 100% !important;
     opacity: 0;
     cursor: pointer;
-    z-index: 10; /* Ensures it sits above the label text */
+    z-index: 10; 
 }
 
 .search-form-main-row .btn-search {
@@ -1733,17 +1722,15 @@ input:focus { border-color: #2b6cb0; outline: none; }
    NEW ADMIN LAYOUT (Sidebar & Structure)
    ============================================================ */
 
-/* Wrapper for the entire admin area to allow side-by-side layout */
 .admin-wrapper {
     display: flex;
     min-height: 100vh;
     background-color: #f4f7fa;
 }
 
-/* Sidebar Styling */
 .admin-sidebar {
     width: 260px;
-    background-color: #1a2a6c; /* FlyTau Blue */
+    background-color: #1a2a6c; 
     color: white;
     display: flex;
     flex-direction: column;
@@ -1791,7 +1778,7 @@ input:focus { border-color: #2b6cb0; outline: none; }
 }
 
 .sidebar-link.active {
-    background-color: #d4af37; /* Gold accent */
+    background-color: #d4af37; 
     color: #1a2a6c;
     font-weight: bold;
 }
@@ -1805,28 +1792,25 @@ input:focus { border-color: #2b6cb0; outline: none; }
     text-align: center;
 }
 
-/* Main Content Area */
 .admin-main-content {
     flex-grow: 1;
     padding: 30px 40px;
     overflow-y: auto;
 }
 
-/* Overriding previous admin-container to fit inside the new layout */
 .admin-container {
     max-width: 100% !important;
     padding: 0 !important;
 }
 
-/* כפתור משני - גדול ונוח לחזרה */
 .btn-secondary {
-    display: block;       /* תופס את כל הרוחב */
+    display: block;       
     width: 100%;
     padding: 12px;
-    margin-top: 15px;     /* רווח מהכפתור הראשי */
+    margin-top: 15px;     
     text-align: center;
     background-color: transparent;
-    border: 2px solid #cbd5e0; /* מסגרת אפורה עדינה */
+    border: 2px solid #cbd5e0; 
     color: #718096;
     border-radius: 8px;
     font-weight: 600;
@@ -1837,7 +1821,7 @@ input:focus { border-color: #2b6cb0; outline: none; }
 }
 
 .btn-secondary:hover {
-    border-color: #1a2a6c; /* הופך לכחול כשעוברים עליו */
+    border-color: #1a2a6c; 
     color: #1a2a6c;
     background-color: #fff;
     text-decoration: none;
@@ -1902,21 +1886,16 @@ input:focus { border-color: #2b6cb0; outline: none; }
     font-family: 'Inter', sans-serif;
 }
 
-/* --- צבעים ייחודיים לכל כרטיס --- */
 
-/* ירוק - הכנסות */
 .kpi-card.revenue { border-left-color: #48bb78; }
 .kpi-card.revenue .kpi-icon-wrapper { background-color: #f0fff4; color: #48bb78; }
 
-/* כחול - טיסות */
 .kpi-card.flights { border-left-color: #4299e1; }
 .kpi-card.flights .kpi-icon-wrapper { background-color: #ebf8ff; color: #4299e1; }
 
-/* זהב/כתום - משתמשים (צבעי המותג) */
 .kpi-card.users { border-left-color: #d69e2e; }
 .kpi-card.users .kpi-icon-wrapper { background-color: #fffff0; color: #d69e2e; }
 
-/* סגול - תפוסה */
 .kpi-card.occupancy { border-left-color: #9f7aea; }
 .kpi-card.occupancy .kpi-icon-wrapper { background-color: #faf5ff; color: #9f7aea; }
 
@@ -1994,7 +1973,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     font-size: 0.9rem;
 }
 
-/* --- Report Cards (The Big Graphs) --- */
 .report-card {
     background: white;
     border-radius: 12px;
@@ -2017,7 +1995,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     align-items: center;
 }
 
-/* Color Variants */
 .header-blue { background-color: #2b6cb0; }
 .header-red { background-color: #e53e3e; }
 
@@ -2068,7 +2045,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     font-size: 0.9rem;
 }
 
-/* Action Box Variants */
 .action-blue {
     background: #ebf8ff;
     border-left: 4px solid #4299e1;
@@ -2100,7 +2076,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
    EXECUTIVE REPORTS (New Additions)
    ========================================= */
 
-/* 1. KPI Row Layout (Force Row) */
 .kpi-row-container {
     display: flex;
     flex-wrap: wrap;
@@ -2114,7 +2089,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     min-width: 220px;
 }
 
-/* 2. Section Dividers & Titles */
 .section-divider {
     display: flex;
     align-items: center;
@@ -2133,7 +2107,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     gap: 10px;
 }
 
-/* 3. Operational Insights Grid (The Middle Tables) */
 .insights-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
@@ -2153,7 +2126,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
 .insight-title-green { margin-top: 0; color: #2f855a; }
 .insight-subtitle { color: #718096; font-size: 0.9rem; margin-bottom: 15px; }
 
-/* 4. Mini Tables Styling */
 .mini-table {
     width: 100%;
     border-collapse: collapse;
@@ -2178,7 +2150,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     vertical-align: middle;
 }
 
-/* 5. Specific Badges & Colors */
 .badge-role-pilot {
     font-size: 0.75rem; padding: 2px 6px; border-radius: 4px;
     background-color: #bee3f8; color: #2a4365;
@@ -2197,7 +2168,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
 .util-high { color: #2f855a; font-weight: bold; }
 .util-low { color: #c53030; font-weight: bold; }
 
-/* 6. Filter Bar Styles (אם עדיין חסר) */
 .filter-container {
     background: white; padding: 20px; border-radius: 12px;
     margin-bottom: 30px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
@@ -2213,13 +2183,12 @@ input:focus { border-color: #2b6cb0; outline: none; }
 }
 .clear-filter-link { color: #718096; text-decoration: underline; font-size: 0.9rem; margin-left: 10px; }
 
-/* --- New Filter Buttons --- */
 .btn-period {
     background-color: white;
     color: #4a5568;
     border: 1px solid #cbd5e0;
     padding: 10px 30px;
-    border-radius: 30px; /* עגול ואלגנטי */
+    border-radius: 30px; 
     font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
@@ -2231,7 +2200,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     color: #2b6cb0;
 }
 
-/* הכפתור הפעיל מקבל צבע מלא */
 .btn-period.active {
     background-color: #2b6cb0;
     color: white;
@@ -2239,17 +2207,16 @@ input:focus { border-color: #2b6cb0; outline: none; }
     box-shadow: 0 4px 10px rgba(43, 108, 176, 0.3);
 }
 
-/* ריווח טבלת סיכום ההזמנה */
 .summary-table {
     width: 100%;
     border-collapse: separate;
-    border-spacing: 0 10px; /* רווח בין השורות */
+    border-spacing: 0 10px; 
     margin-top: 20px;
 }
 
 .summary-table th,
 .summary-table td {
-    padding: 15px 20px; /* הגדלת הריווח הפנימי בכל תא */
+    padding: 15px 20px; 
     text-align: left;
     vertical-align: middle;
 }
@@ -2285,25 +2252,23 @@ input:focus { border-color: #2b6cb0; outline: none; }
     background: white;
     padding: 15px 40px;
     display: flex;
-    justify-content: space-between; /* המונה משמאל, הכפתור מימין */
+    justify-content: space-between; 
     align-items: center;
-    box-shadow: 0 -5px 15px rgba(0,0,0,0.1); /* צל עדין כלפי מעלה */
+    box-shadow: 0 -5px 15px rgba(0,0,0,0.1); 
     z-index: 1000;
 }
 
 #seat-counter {
     font-size: 1.2rem;
     font-weight: bold;
-    margin-bottom: 0 !important; /* ביטול המרווח הקודם */
+    margin-bottom: 0 !important; 
 }
 
-/* הוספת מרווח בתחתית ה-container כדי שהתוכן האחרון לא יוסתר על ידי הבר */
 .container {
     padding-bottom: 100px;
 }
 
 
-/* סרגל שלבי ההזמנה */
 .booking-steps {
     display: flex;
     justify-content: center;
@@ -2317,12 +2282,12 @@ input:focus { border-color: #2b6cb0; outline: none; }
     display: flex;
     align-items: center;
     gap: 10px;
-    color: #a0aec0; /* צבע אפור לשלבים שלא פעילים */
+    color: #a0aec0; 
     font-weight: 600;
 }
 
 .step-item.active {
-    color: #1a2a6c; /* הכחול של FlyTAU */
+    color: #1a2a6c; 
 }
 
 .step-dot {
@@ -2341,7 +2306,6 @@ input:focus { border-color: #2b6cb0; outline: none; }
     color: white;
 }
 
-/* תגית הסטטוס בתוך סיכום הטיסה */
 .phase-badge {
     padding: 5px 12px;
     border-radius: 20px;
