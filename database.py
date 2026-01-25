@@ -10,10 +10,10 @@ class Database:
             cls._instance = super(Database, cls).__new__(cls)
             try:
                 cls._instance.connection = mysql.connector.connect(
-                    host="localhost",
-                    user="root",
-                    password="root",
-                    database="flytau",
+                    host="NiviDavidyan.mysql.pythonanywhere-services.com",
+                    user="NiviDavidyan",
+                    password="Root102030",
+                    database="NiviDavidyan$flytau",
                     port=3306
                 )
                 print("Connected to 'flytau' database (Singleton)")
@@ -22,20 +22,38 @@ class Database:
                 cls._instance.connection = None
         return cls._instance
 
+    def _ensure_connection(self):
+        """Checks if the connection is alive and reconnects if it has dropped."""
+        try:
+            # ping checks if the server is responding.
+            # reconnect=True will attempt to reconnect automatically.
+            self.connection.ping(reconnect=True, attempts=3, delay=2)
+        except (mysql.connector.Error, AttributeError):
+            # If the connection is completely dead, attempt to recreate it manually.
+            self.connection = mysql.connector.connect(
+                host="NiviDavidyan.mysql.pythonanywhere-services.com",
+                user="NiviDavidyan",
+                password="Root102030",
+                database="NiviDavidyan$flytau",
+                port=3306
+            )
+
 # --- Section 1: Booking Lifecycle ---
 
     def get_all_destinations(self):
+        self._ensure_connection()
         """Retrieves a unique list of all available flight destinations, including city, country, and airport names, sorted alphabetically by city"""
         query = "SELECT DISTINCT city, country, airport_name FROM airports ORDER BY city"
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         cursor.execute(query)
         res = cursor.fetchall()
         cursor.close()
         return res
 
     def get_flight_data(self, date_str=None, origin=None, destination=None, flight_id=None):
+        self._ensure_connection()
         """dynamically filtering results based on date, origin, destination, or flight ID, while calculating arrival times and identifying the lowest available price"""
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         query = """
                 SELECT f.id_flight,
                        f.departure_time,
@@ -81,6 +99,7 @@ class Database:
         return res
 
     def get_nearest_flight_date(self, origin, dest, target_date, after=False):
+        self._ensure_connection()
         """Retrieving the nearest flight date for a specific route"""
         operator = ">=" if after else "!="
         order_clause = "f.departure_time ASC" if after else f"ABS(DATEDIFF(f.departure_time, %s)) ASC"
@@ -91,14 +110,14 @@ class Database:
             JOIN routes r ON f.id_route = r.id_route
             JOIN airports a1 ON r.origin_code = a1.airport_code
             JOIN airports a2 ON r.destination_code = a2.airport_code
-            WHERE a1.city = %s AND a2.city = %s 
+            WHERE a1.city = %s AND a2.city = %s
             AND f.flight_status != 'Cancelled'
             AND f.departure_time > NOW()
             AND DATE(f.departure_time) {operator} %s
             ORDER BY {order_clause} LIMIT 1
         """
 
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             if not after:
                 cursor.execute(query, (origin, dest, target_date, target_date))
@@ -114,6 +133,7 @@ class Database:
             cursor.close()
 
     def get_plane_details_for_seatmap(self, flight_id):
+        self._ensure_connection()
         """Retrieving aircraft details and size by flight"""
         query = """
                 SELECT p.id_plane, p.manufacturer, p.size, p.purchase_date
@@ -121,7 +141,7 @@ class Database:
                          JOIN planes p on p.id_plane = f.id_plane
                 WHERE f.id_flight = %s \
                 """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query, (flight_id,))
             return cursor.fetchone()
@@ -129,9 +149,10 @@ class Database:
             cursor.close()
 
     def get_class_dimensions(self, plane_id):
+        self._ensure_connection()
         """Retrieving the number of rows and columns for each cabin class"""
         query = "SELECT class_type, num_rows, num_cols FROM classes WHERE id_plane = %s"
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query, (plane_id,))
             return cursor.fetchall()
@@ -139,11 +160,12 @@ class Database:
             cursor.close()
 
     def get_flight_prices(self, flight_id):
+        self._ensure_connection()
         """Retrieving the flight price list"""
         query = ("SELECT class_type, price "
                  "FROM flight_pricing "
                  "WHERE id_flight = %s")
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query, (flight_id,))
             res = cursor.fetchall()
@@ -152,6 +174,7 @@ class Database:
             cursor.close()
 
     def get_occupied_seats(self, flight_id):
+        self._ensure_connection()
         """Retrieving occupied seats only"""
         query = """
                 SELECT t.class_type, t.`row_number`, t.seat_letter
@@ -160,7 +183,7 @@ class Database:
                 WHERE t.id_flight = %s \
                   AND b.status = 'confirmed'
                 """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query, (flight_id,))
             return cursor.fetchall()
@@ -169,10 +192,11 @@ class Database:
 
     def create_new_booking(self, user_email, is_registered, total_price, flight_id, passengers):
         from utils import calculate_next_booking_id
+        self._ensure_connection()
         """"Processes flight bookings by validating flight data, handling guest or registered users, and committing booking and ticket records to the database"""
 
         print(f"--- STARTING BOOKING PROCESS FOR FLIGHT {flight_id} ---")
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             flight_id_int = int(flight_id)
             cursor.execute("SELECT id_plane FROM flights WHERE id_flight = %s", (flight_id_int,))
@@ -222,7 +246,7 @@ class Database:
             q_ticket = """
                        INSERT INTO tickets (id_booking, id_flight, passenger_name, passenger_passport,
                                             class_type, `row_number`, seat_letter, id_plane)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s) 
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                        """
             for p in passengers:
                 full_name = f"{p['first_name']} {p['last_name']}"
@@ -245,14 +269,15 @@ class Database:
 # --- Section 2: User Authentication ---
 
     def user_login(self, email, password):
+        self._ensure_connection()
         """verifying credentials against the database and retrieving profile details for session initialization"""
         query = """
-            SELECT c.email, c.first_name_eng 
+            SELECT c.email, c.first_name_eng
             FROM customers c
             JOIN registered_customers rc ON c.email = rc.customers_email
             WHERE c.email = %s AND rc.password = %s
         """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query, (email, password))
             result = cursor.fetchone()
@@ -261,17 +286,19 @@ class Database:
             cursor.close()
 
     def manager_login(self, id_worker, password):
+        self._ensure_connection()
         """validating manager credentials and retrieving profile information for authorized sessions"""
         query = "SELECT id_worker, first_name FROM managers WHERE id_worker = %s AND password = %s"
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         cursor.execute(query, (id_worker, password))
         result = cursor.fetchone()
         cursor.close()
         return result
 
     def create_account(self, email, first_name, last_name, birth_date, passport, password, phone_numbers):
+        self._ensure_connection()
         """managing customer profiles, upgrading guest records to registered status, and ensuring data integrity through secure database transactions"""
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             try:
                 cursor.execute("""
@@ -320,16 +347,18 @@ class Database:
             cursor.close()
 
     def email_exists(self, email):
+        self._ensure_connection()
         """Checks the database to verify if a specific email address is already associated with a registered customer account"""
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         cursor.execute("SELECT customers_email FROM registered_customers WHERE customers_email = %s", (email,))
         exists = cursor.fetchone() is not None
         cursor.close()
         return exists
 
     def passport_exists(self, passport):
+        self._ensure_connection()
         """Validates the uniqueness of a passport number by checking for its existence within the registered customers database"""
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         cursor.execute("SELECT passport FROM registered_customers WHERE passport = %s", (passport,))
         exists = cursor.fetchone() is not None
         cursor.close()
@@ -338,6 +367,7 @@ class Database:
 # --- Section 3: Customer Actions ---
 
     def get_single_booking(self, email, booking_id):
+        self._ensure_connection()
         """Fetches detailed information for a specific booking ID linked to either customer or registered email."""
         query = """
             SELECT b.id_booking, b.status as booking_status, b.total_price,
@@ -351,7 +381,7 @@ class Database:
             JOIN airports a2 ON r.destination_code = a2.airport_code
             WHERE (b.customers_email = %s OR b.registered_email = %s) AND b.id_booking = %s
         """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             # We pass the email twice to check both potential columns
             cursor.execute(query, (email.strip(), email.strip(), str(booking_id).strip()))
@@ -360,9 +390,10 @@ class Database:
             cursor.close()
 
     def get_customer_bookings(self, email):
+        self._ensure_connection()
         """Retrieves a comprehensive booking history for a specific registered user, aggregating flight schedules, route information, and individual ticket details into a single, chronologically ordered result set"""
         query = """
-            SELECT 
+            SELECT
                 b.id_booking, b.booking_date, b.status as booking_status, b.total_price,
                 f.id_flight, f.departure_time,
                 r.origin_code, a1.city as origin_city,
@@ -377,7 +408,7 @@ class Database:
             WHERE b.registered_email = %s
             ORDER BY f.departure_time DESC
         """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query, (email,))
             return cursor.fetchall()
@@ -385,16 +416,17 @@ class Database:
             cursor.close()
 
     def get_booking_details_for_cancellation(self, booking_id):
+        self._ensure_connection()
         """Retrieves essential flight departure and pricing data through a multi-table join to validate cancellation eligibility and calculate potential penalties"""
         query = """
-            SELECT f.departure_time, b.total_price, b.status 
-            FROM bookings b 
-            JOIN tickets t ON b.id_booking = t.id_booking 
-            JOIN flights f ON t.id_flight = f.id_flight 
-            WHERE b.id_booking = %s 
+            SELECT f.departure_time, b.total_price, b.status
+            FROM bookings b
+            JOIN tickets t ON b.id_booking = t.id_booking
+            JOIN flights f ON t.id_flight = f.id_flight
+            WHERE b.id_booking = %s
             LIMIT 1
         """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query, (booking_id,))
             return cursor.fetchone()
@@ -402,9 +434,10 @@ class Database:
             cursor.close()
 
     def update_booking_status(self, booking_id, new_status, new_price):
+        self._ensure_connection()
         """Updates the status and total price of a specific booking while ensuring data integrity through a secured database transaction"""
         query = "UPDATE bookings SET status = %s, total_price = %s WHERE id_booking = %s"
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query, (new_status, new_price, booking_id))
             self.connection.commit()
@@ -418,18 +451,19 @@ class Database:
 # --- Section 4: Management ---
 
     def get_all_flights_for_manager(self):
+        self._ensure_connection()
         """aggregating flight schedules, aircraft specifications, and real-time passenger counts through complex multi-table joins and correlated subqueries"""
         query = """
-            SELECT 
-                f.id_flight, 
-                f.departure_time, 
+            SELECT
+                f.id_flight,
+                f.departure_time,
                 ADDTIME(f.departure_time, r.duration) as landing_time,
                 f.flight_status,
-                r.origin_code, 
+                r.origin_code,
                 air_origin.country as origin_country,
-                r.destination_code, 
+                r.destination_code,
                 air_dest.country as destination_country,
-                p.id_plane, 
+                p.id_plane,
                 p.size as plane_size,
                 (SELECT COUNT(*) FROM tickets t WHERE t.id_flight = f.id_flight) as passenger_count
             FROM flights f
@@ -439,26 +473,27 @@ class Database:
             JOIN airports air_dest ON r.destination_code = air_dest.airport_code
             ORDER BY f.departure_time DESC
         """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         cursor.execute(query)
         res = cursor.fetchall()
         cursor.close()
         return res
 
     def get_flight_crew_names(self, flight_id):
+        self._ensure_connection()
         """Retrieving full names of the assigned flight crew"""
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
 
         try:
             cursor.execute("""
-                SELECT CONCAT(first_name, ' ', last_name) AS full_name 
+                SELECT CONCAT(first_name, ' ', last_name) AS full_name
                 FROM pilots p
                 JOIN pilots_in_flights pif ON p.id_worker = pif.id_worker
                 WHERE pif.id_flight = %s""", (flight_id,))
             pilots = [row['full_name'] for row in cursor.fetchall()]
 
             cursor.execute("""
-                SELECT CONCAT(first_name, ' ', last_name) AS full_name 
+                SELECT CONCAT(first_name, ' ', last_name) AS full_name
                 FROM flight_attendants fa
                 JOIN flight_attendants_in_flights af ON fa.id_worker = af.id_worker
                 WHERE af.id_flight = %s""", (flight_id,))
@@ -474,7 +509,8 @@ class Database:
             cursor.close()
 
     def cancel_flight_full_logic(self, flight_id):
-        cursor = self.connection.cursor()
+        self._ensure_connection()
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute("UPDATE flights SET flight_status = 'Cancelled' WHERE id_flight = %s", (flight_id,))
             cursor.execute("""
@@ -493,11 +529,12 @@ class Database:
             cursor.close()
 
     def get_routes_only(self):
+        self._ensure_connection()
         """Retrieving all existing routes to populate the dashboard form"""
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         query = """
-            SELECT r.id_route, 
-                   r.origin_code, a1.city as origin_city, 
+            SELECT r.id_route,
+                   r.origin_code, a1.city as origin_city,
                    r.destination_code, a2.city as destination_city,
                    r.duration
             FROM routes r
@@ -510,8 +547,9 @@ class Database:
         return result
 
     def get_available_resources(self, departure_time_str, route_id):
+        self._ensure_connection()
         """Validates aircraft and crew availability by assessing geographic location, scheduling conflicts, and required certifications for a specific flight route and time"""
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             clean_time_str = departure_time_str.replace('T', ' ')
             if len(clean_time_str) == 16: clean_time_str += ':00'
@@ -718,7 +756,8 @@ class Database:
     def add_new_flight(self, route_id, plane_id, departure_time, pilots_ids, attendants_ids, manager_id, price_eco,
                        price_bus):
         """Creating a new flight, assigning the crew, and setting prices"""
-        cursor = self.connection.cursor()
+        self._ensure_connection()
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             query_flight = """
                 INSERT INTO flights (id_route, id_plane, departure_time, flight_status, managers_id_worker)
@@ -753,9 +792,10 @@ class Database:
             cursor.close()
 
     def add_resource(self, res_type, form):
+        self._ensure_connection()
         """A unified function for inserting aircraft and staff records into the database, including the dynamic generation of seat layouts for different cabin classes"""
         import string
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             if res_type == 'aircraft':
                 id_p = form.get('id_plane')
@@ -788,7 +828,7 @@ class Database:
                 table = "pilots" if res_type == 'pilot' else "flight_attendants"
                 long_haul = 1 if form.get('long_flights') else 0
                 cursor.execute(f"""
-                    INSERT INTO {table} 
+                    INSERT INTO {table}
                     (id_worker, first_name, last_name, phone_number, start_date, city, street, house_number, long_flights)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """, (
@@ -813,8 +853,9 @@ class Database:
             cursor.close()
 
     def update_resource(self, res_type, form):
+        self._ensure_connection()
         """Modifies stored data for aircraft, pilots, or flight attendants by mapping form inputs to their respective database tables"""
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             if res_type == 'aircraft':
                 cursor.execute("UPDATE planes SET manufacturer=%s WHERE id_plane=%s",
@@ -824,8 +865,8 @@ class Database:
                 table = "pilots" if res_type == 'pilot' else "flight_attendants"
                 long_haul = 1 if form.get('long_flights') else 0
                 cursor.execute(f"""
-                    UPDATE {table} 
-                    SET first_name=%s, last_name=%s, phone_number=%s, start_date=%s, 
+                    UPDATE {table}
+                    SET first_name=%s, last_name=%s, phone_number=%s, start_date=%s,
                         city=%s, street=%s, house_number=%s, long_flights=%s
                     WHERE id_worker=%s
                 """, (
@@ -851,9 +892,10 @@ class Database:
 
 
     def get_all_flight_attendants(self):
+        self._ensure_connection()
         """Retrieving flight attendants list"""
         query = """ SELECT * FROM flight_attendants """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query)
             res = cursor.fetchall()
@@ -862,9 +904,10 @@ class Database:
             cursor.close()
 
     def get_all_pilots(self):
+        self._ensure_connection()
         """Retrieving pilots list"""
         query = """ SELECT * FROM pilots """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query)
             res = cursor.fetchall()
@@ -873,9 +916,10 @@ class Database:
             cursor.close()
 
     def get_all_planes(self):
+        self._ensure_connection()
         """Retrieving planes list"""
         query = """ SELECT * FROM planes """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query)
             res = cursor.fetchall()
@@ -886,6 +930,7 @@ class Database:
 # --- Section 5: Data & more ---
 
     def get_full_user_details(self, email):
+        self._ensure_connection()
         """Retrieving details for form auto-fill (for registered users)"""
         query_user = """ SELECT c.first_name_eng AS first_name,
                                 c.last_name_eng  AS last_name,
@@ -897,7 +942,7 @@ class Database:
 
         query_phones = "SELECT phone_number FROM phone_numbers WHERE customers_email = %s"
 
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query_user, (email,))
             user_data = cursor.fetchone()
@@ -913,8 +958,9 @@ class Database:
 
 
     def get_last_booking_id(self):
+        self._ensure_connection()
         """Helper function to retrieve the highest ID in a table"""
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(buffered=True)
         try:
             cursor.execute("SELECT MAX(id_booking) FROM bookings")
             row = cursor.fetchone()
@@ -923,6 +969,7 @@ class Database:
             cursor.close()
 
     def get_kpi_stats(self, start_date=None, end_date=None):
+        self._ensure_connection()
         """Fetches KPI statistics based on Dump20260111.sql data only"""
         self.update_flight_statuses()
         stats = {
@@ -930,7 +977,7 @@ class Database:
             'flight_count': 0,
             'new_customers': 0
         }
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(buffered=True)
 
         try:
             query_rev = "SELECT SUM(total_price) FROM bookings WHERE status IN ('Confirmed', 'Completed', 'Cancelled_Client')"
@@ -972,14 +1019,15 @@ class Database:
             cursor.close()
 
     def update_flight_statuses(self):
+        self._ensure_connection()
         """Updates flights that have already departed to 'Completed' status"""
         query = """
                 UPDATE flights
                 SET flight_status = 'Completed'
                 WHERE departure_time < NOW()
-                  AND flight_status = 'Scheduled' \
+                  AND flight_status = 'Scheduled'
                 """
-        cursor = self.connection.cursor()
+        cursor = self.connection.cursor(buffered=True)
         try:
             cursor.execute(query)
             self.connection.commit()
@@ -989,12 +1037,13 @@ class Database:
             cursor.close()
 
     def get_operational_insights(self, start_date=None, end_date=None):
+        self._ensure_connection()
         """Fetches data using the EXACT queries provided by the user (Fixed Utilization Logic)"""
         insights = {
             'crew_stats': [],
             'fleet_stats': []
         }
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             date_filter = ""
             params_crew = []
@@ -1003,35 +1052,35 @@ class Database:
                 params_crew = [start_date, end_date, start_date, end_date]
 
             query_crew = f"""
-                SELECT id_worker, full_name, role, COALESCE(flight_category, 'No Flights') AS flight_category, 
+                SELECT id_worker, full_name, role, COALESCE(flight_category, 'No Flights') AS flight_category,
                        SUM(hours_count) AS total_hours
                 FROM (
                     SELECT p.id_worker, CONCAT(p.first_name, ' ', p.last_name) AS full_name, 'Pilot' AS role,
-                    CASE 
-                        WHEN r.duration > '06:00:00' THEN 'Long Flight' 
+                    CASE
+                        WHEN r.duration > '06:00:00' THEN 'Long Flight'
                         WHEN r.duration <= '06:00:00' THEN 'Short Flight'
-                        ELSE NULL 
+                        ELSE NULL
                     END AS flight_category,
                     IFNULL(TIME_TO_SEC(r.duration) / 3600, 0) AS hours_count
                     FROM pilots p
-                    LEFT JOIN pilots_in_flights pif ON p.id_worker = pif.id_worker 
+                    LEFT JOIN pilots_in_flights pif ON p.id_worker = pif.id_worker
                     LEFT JOIN flights f ON pif.id_flight = f.id_flight AND f.flight_status = 'Completed' {date_filter}
                     LEFT JOIN routes r ON f.id_route = r.id_route
 
                     UNION ALL
 
                     SELECT fa.id_worker, CONCAT(fa.first_name, ' ', fa.last_name) AS full_name, 'Flight Attendant' AS role,
-                    CASE 
-                        WHEN r.duration > '06:00:00' THEN 'Long Flight' 
+                    CASE
+                        WHEN r.duration > '06:00:00' THEN 'Long Flight'
                         WHEN r.duration <= '06:00:00' THEN 'Short Flight'
-                        ELSE NULL 
+                        ELSE NULL
                     END AS flight_category,
                     IFNULL(TIME_TO_SEC(r.duration) / 3600, 0) AS hours_count
-                    FROM flight_attendants fa 
+                    FROM flight_attendants fa
                     LEFT JOIN flight_attendants_in_flights faif ON fa.id_worker = faif.id_worker
                     LEFT JOIN flights f ON faif.id_flight = f.id_flight AND f.flight_status = 'Completed' {date_filter}
                     LEFT JOIN routes r ON f.id_route = r.id_route
-                ) AS combined_data 
+                ) AS combined_data
                 WHERE flight_category IS NOT NULL
                 GROUP BY id_worker, full_name, role, flight_category
                 ORDER BY total_hours DESC
@@ -1051,7 +1100,7 @@ class Database:
             query_fleet = f"""
             WITH RouteStats AS (
                 SELECT f.id_plane,
-                YEAR(f.departure_time) as yr, 
+                YEAR(f.departure_time) as yr,
                 MONTH(f.departure_time) as mn,
                 CONCAT(r.origin_code, '-', r.destination_code) as route_pair,
                 COUNT(*) as freq,
@@ -1060,13 +1109,13 @@ class Database:
                 WHERE 1=1 {fleet_date_filter}
                 GROUP BY f.id_plane, yr, mn, route_pair
             )
-            SELECT 
+            SELECT
                 f.id_plane AS 'Plane_ID',
                 YEAR(f.departure_time) AS 'Year',
                 MONTH(f.departure_time) AS 'Month',
                 COUNT(CASE WHEN f.flight_status = 'Completed' THEN 1 END) AS 'Performed_Flights',
                 COUNT(CASE WHEN f.flight_status = 'Cancelled' THEN 1 END) AS 'Cancelled_Flights',
-                (COUNT(DISTINCT CASE WHEN f.flight_status = 'Completed' THEN DATE(f.departure_time) END) * 100.0 / 30.0) AS 'Utilization_Rate_Percent', 
+                (COUNT(DISTINCT CASE WHEN f.flight_status = 'Completed' THEN DATE(f.departure_time) END) * 100.0 / 30.0) AS 'Utilization_Rate_Percent',
 
                 rs.route_pair AS 'Dominant_Route'
             FROM flights f
@@ -1091,6 +1140,7 @@ class Database:
             cursor.close()
 
     def get_system_cancellations_count(self, email):
+        self._ensure_connection()
         """Counts only relevant system cancellations (future flights)"""
         query = """
                 SELECT COUNT(DISTINCT b.id_booking) as count
@@ -1101,7 +1151,7 @@ class Database:
                   AND b.status = 'Cancelled_System'
                   AND f.departure_time >= NOW() \
                 """
-        cursor = self.connection.cursor(dictionary=True)
+        cursor = self.connection.cursor(dictionary=True, buffered=True)
         try:
             cursor.execute(query, (email,))
             result = cursor.fetchone()
